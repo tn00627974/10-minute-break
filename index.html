@@ -160,9 +160,9 @@ body.ranking{overflow:hidden}
 .rp-cat:first-child{margin-left:0}
 .rp-tabs .chip{flex:none;padding:5px 11px;font-size:.84rem}
 .rp-card{flex:none;border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--shadow);overflow:hidden}
-.rp-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:14px 16px 4px}
-.rp-head h3{margin:0;font-family:var(--display);font-weight:900;font-size:1.15rem}
-.rp-head small{font-family:var(--num);font-size:.78rem;color:var(--muted);white-space:nowrap}
+.rp-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;padding:14px 16px 4px}
+.rp-head h3{margin:0;font-family:var(--display);font-weight:900;font-size:1.15rem;white-space:nowrap}
+.rp-head small{font-family:var(--num);font-size:.78rem;color:var(--muted)}
 .rp-card .rank-tabs{padding:8px 12px 0}
 @media (min-width:640px){.rp-tabs{flex-wrap:wrap;overflow:visible}.rp-cat{flex-basis:100%;margin:6px 0 0}.rp-cat:first-child{margin-top:0}}
 .random.alt{background:var(--card);color:var(--ink);border:3px solid var(--ink);font-weight:900}
@@ -200,7 +200,9 @@ body.ranking{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.card{transition:none}.card:hover{transform:none}.feed-list li.fresh a{animation:none}}
 /* 最新消息：左邊版本列表、右邊該版內容（手機改成上方橫向分頁） */
 .news-btn{position:relative}
-.news-btn .dot{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#e5484d;border:2px solid var(--board)}
+.task-btn{position:relative}
+.task-btn b{font-family:var(--num);font-weight:600}
+.news-btn .dot,.task-btn .dot{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;background:#e5484d;border:2px solid var(--board)}
 .dialog.news{width:min(820px,100%);height:min(640px,calc(100% - 32px));padding:0;gap:0;overflow:hidden}
 .news-top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--sign);color:var(--sign-ink,#1b2031)}
 .news-top h3{font-size:1.1rem}
@@ -223,6 +225,126 @@ body.ranking{overflow:hidden}
 .ntag.tune{color:#2c54d1;background:#e8eeff;border-color:#b3c3f5}
 .news-foot{display:flex;justify-content:flex-end;padding:10px 16px;border-top:1.5px solid var(--line)}
 .news-foot button{appearance:none;border-radius:999px;padding:9px 22px;font:700 .9rem var(--body);cursor:pointer}
+/* 夜市攤主之路：玩家列、今日任務、我的攤位、獎勵卡 */
+.me-bar{display:grid;grid-template-columns:minmax(0,1fr) 132px 132px;gap:10px;align-items:stretch}
+.me-bar.offline{grid-template-columns:minmax(0,1fr) 150px}               /* 等級系統沒連上：只剩本週排行 */
+@media (max-width:560px){.me-bar,.me-bar.offline{grid-template-columns:1fr 1fr}.me-bar .me-card{grid-column:1/-1}.me-bar.offline .prog.week{grid-column:1/-1}}
+/* 玩家列旁的兩張進度小卡：今日任務、本週擂台 */
+.prog{appearance:none;position:relative;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:10px 12px;border:0;border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--shadow);cursor:pointer;text-align:left;font:inherit}
+.prog:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.prog .lb{font-size:.78rem;font-weight:700;color:var(--muted)}
+.prog .v{font:600 1.35rem/1.15 var(--num);white-space:nowrap}
+.prog .v small{font:700 .78rem var(--body);margin-left:2px}
+.prog .s{font-size:.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog.week{box-shadow:0 4px 0 var(--shadow),inset 0 0 0 2.5px var(--accent)}
+.prog.week.urgent{box-shadow:0 4px 0 var(--shadow),inset 0 0 0 2.5px #e23b2e}
+.prog.week.urgent .s{color:#e23b2e;font-weight:700}
+.prog .flag{position:absolute;top:-9px;right:-6px;padding:1px 8px;border-radius:999px;background:#1f9a55;color:#fff;font-size:.68rem;font-weight:700;white-space:nowrap}
+.prog .flag.bad{background:#e23b2e}
+.prog .dot{position:absolute;top:-4px;left:-4px;width:13px;height:13px;border-radius:50%;background:#e5484d;border:2px solid var(--board)}
+/* 本週擂台頁（#week） */
+.wk-hero{border-radius:14px;padding:16px;background:var(--ink);color:var(--card);display:flex;flex-direction:column;gap:4px}
+.wk-hero small{font-size:.78rem;opacity:.75}
+.wk-hero .cd{font:600 1.9rem/1.1 var(--num);letter-spacing:.02em;color:var(--sign);font-variant-numeric:tabular-nums}
+.wk-hero .cd.urgent{color:#ff6b5e}
+.wk-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wk-tile{border-radius:12px;background:var(--card);box-shadow:0 4px 0 var(--shadow);padding:10px 12px;min-width:0}
+.wk-tile .lb{font-size:.74rem;font-weight:700;color:var(--muted)}
+.wk-tile b{display:block;font:600 1.25rem var(--num)}
+.wk-tile span:last-child{display:block;font-size:.74rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wk-sec{border-radius:14px;background:var(--card);box-shadow:0 4px 0 var(--shadow);padding:12px 12px 8px}
+.wk-sec h3{margin:0 4px 8px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:900 1.02rem var(--display)}
+.wk-sec h3 small{font:500 .76rem var(--body);color:var(--muted)}
+.wk-filter{display:flex;gap:6px;margin:0 2px 8px;overflow-x:auto;scrollbar-width:none}
+.wk-filter .chip{flex:none;padding:4px 11px;font-size:.8rem}
+.arena{list-style:none;margin:0;padding:0}
+.arena li{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 6px;border-top:1px dashed var(--line)}
+.arena li:first-child{border-top:0}
+.ar-ic{width:38px;height:38px;border-radius:10px;object-fit:cover;background:var(--line);display:block}
+.ar-t{min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.ar-t b{font-weight:700;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar-t span{font-size:.76rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:.68rem;font-weight:700;vertical-align:1px}
+.tag.empty{background:#e3f6ea;color:#1f8a4c}.tag.close{background:#fff1e6;color:#c2410c}.tag.mine{background:var(--sign);color:var(--sign-ink)}.tag.lost{background:#fde8e8;color:#c62828}
+.ar-go{appearance:none;border:1.5px solid var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:5px 12px;font:700 .8rem var(--body);cursor:pointer;white-space:nowrap;text-decoration:none}
+.ar-go.hold{border-color:var(--line);color:var(--muted)}
+.pop3{list-style:none;margin:0;padding:0}
+.pop3 li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:7px 6px;border-radius:8px;font-size:.9rem}
+.pop3 li:nth-child(odd){background:color-mix(in srgb,var(--line) 30%,transparent)}
+.pop3 li.me{outline:2px solid var(--accent);outline-offset:-2px}
+.pop3 .no{font:600 1rem var(--num);color:var(--accent);text-align:right}
+.pop3 .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.pop3 .sc{font:600 .9rem var(--num)}
+.more{display:block;margin:6px 4px 4px;text-align:right;font-size:.84rem;font-weight:700;color:var(--accent);text-decoration:none}
+.wall{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px}
+.wall div{flex:none;min-width:120px;border-radius:10px;padding:8px 10px;background:#f1dfba;color:#5a3d1a;font-size:.74rem;line-height:1.4}
+.wall b{display:block;font-size:.88rem}
+.wk-empty{margin:0;padding:6px 4px 10px;font-size:.86rem;color:var(--muted)}
+.me-card{appearance:none;flex:1 1 260px;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 14px;border:0;border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 4px 0 var(--shadow);cursor:pointer;text-align:left;font:inherit}
+.me-card:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.avatar{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--sign);color:var(--sign-ink);font:900 1.2rem var(--display);border:3px solid var(--line)}
+.avatar{position:relative}
+.avatar.pencil{border:3px solid #f5b82e;box-shadow:0 0 0 2.5px #f08a7e}                 /* Lv10 鉛筆框：黃色筆桿＋粉紅橡皮擦 */
+.avatar.sticker{border:3px dotted #ffb800;box-shadow:0 0 0 2.5px #ff7aa8}              /* Lv30 星星貼紙框 */
+.avatar.sticker::after,.avatar.crest::after{position:absolute;right:-7px;bottom:-5px;font-size:.8rem;line-height:1}
+.avatar.sticker::after{content:"⭐"}
+.avatar.crest{border:3px solid #2c54d1;box-shadow:0 0 0 3px #ffd23f}                  /* Lv40 校徽框 */
+.avatar.crest::after{content:"🎓"}
+.me-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.me-line{display:flex;align-items:baseline;gap:8px;min-width:0;white-space:nowrap}
+.me-title{flex:none;font-size:.74rem;font-weight:700;color:var(--muted)}
+.me-name{min-width:0;font:900 1.05rem var(--display);overflow:hidden;text-overflow:ellipsis}
+.me-lv{flex:none;margin-left:auto;font:600 .9rem var(--num);color:var(--accent)}
+.xpbar{height:8px;border-radius:999px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--sign),#ff9f1c);transition:width .6s ease}
+.me-xp{font:500 .74rem var(--num);color:var(--muted)}
+.nc-red{color:#e0483e!important}.nc-green{color:#2e8b5e!important}.nc-gold{color:#d79a00!important}
+.nc-glow{text-shadow:0 0 6px rgba(255,210,63,.9),0 0 12px rgba(255,159,28,.7)}
+.pb{margin-left:4px;font-size:.9em}
+.lvs{margin-left:6px;font:500 .72rem var(--num);color:var(--muted)}
+.today-tag{position:absolute;top:32px;right:16px;z-index:1;padding:2px 9px;border-radius:999px;background:#e23b2e;color:#fff;font-size:.7rem;font-weight:700;letter-spacing:.04em}
+.dialog.tasks,.dialog.profile{width:min(440px,100%);max-height:calc(100% - 32px);overflow-y:auto}
+.dlg-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dlg-head small{font:500 .8rem var(--num);color:var(--muted);margin-left:8px}
+.dlg-head button{appearance:none;flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;padding:0}
+.task-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.task-list li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line)}
+.task-list li.done{border-color:transparent;background:color-mix(in srgb,var(--sign) 24%,transparent)}
+.tk-check{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-weight:900;font-size:.9rem}
+.task-list li.done .tk-check{background:#22a35a;border-color:#22a35a;color:#fff}
+.tk-text{font-weight:700;font-size:.92rem;line-height:1.45}
+.tk-text small{display:block;font-weight:500;font-size:.76rem;color:var(--muted)}
+.tk-text a{font-size:.8rem;font-weight:700;color:var(--accent);text-decoration:none;white-space:nowrap}
+.tk-xp{font:600 .95rem var(--num);color:var(--accent);white-space:nowrap}
+.stampcard{border-radius:12px;padding:12px 14px;background:#f1dfba;color:#5a3d1a;display:flex;flex-direction:column;gap:8px;box-shadow:inset 0 0 0 2px rgba(90,61,26,.18)}
+.stampcard h4{margin:0;display:flex;justify-content:space-between;font:900 .95rem var(--display)}
+.stampcard h4 span{font:500 .78rem var(--body)}
+.stamps{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.stamp{aspect-ratio:1;border-radius:50%;border:2px dashed rgba(90,61,26,.35);display:grid;place-items:center;font-size:.74rem;font-weight:700;color:rgba(90,61,26,.6)}
+.stamp.today{border-color:#5a3d1a;color:#5a3d1a}
+.stamp.on{border:2.5px solid #c0392b;color:#c0392b;font:900 1rem var(--display);transform:rotate(-14deg);background:rgba(192,57,43,.08)}
+.tk-foot{font-size:.82rem;color:var(--muted);margin:0}
+.pf-head{display:flex;align-items:center;gap:14px}
+.pf-head .avatar{width:64px;height:64px;font-size:1.6rem}
+.pf-head .me-info{gap:5px}
+.pf-next{font-size:.8rem;color:var(--muted)}
+.pf-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.pf-stats div{padding:8px 2px;border-radius:10px;background:color-mix(in srgb,var(--line) 30%,transparent);font-size:.72rem;color:var(--muted)}
+.pf-stats b{display:block;font:600 1.1rem var(--num);color:var(--ink)}
+.dialog h4.sec{margin:4px 0 0;font:900 .95rem var(--display)}
+.badge-wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.bw{appearance:none;border:1.5px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);padding:10px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font:inherit}
+.bw .ic{font-size:1.6rem;line-height:1.2}
+.bw b{font-size:.8rem}
+.bw small{font-size:.68rem;line-height:1.35;color:var(--muted);text-align:center}
+.bw.off{cursor:default}.bw.off .ic{filter:grayscale(1);opacity:.3}
+.bw[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#name-dialog{z-index:65}                                       /* 從「我的攤位」取名字時要蓋在上面 */
+.dialog.celebrate{align-items:center;text-align:center;background:#f1dfba;color:#5a3d1a}
+.dialog.celebrate p{color:#6b4c27;white-space:pre-line}
+.cb-icon{font-size:3.4rem;line-height:1;animation:cb-pop .5s ease-out}
+@keyframes cb-pop{0%{transform:scale(.3) rotate(-20deg)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.cb-icon{animation:none}.xpbar i{transition:none}}
 @media (max-width:640px){
   .news-main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
   .news-vers{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1.5px solid var(--line)}
@@ -237,12 +359,36 @@ body.ranking{overflow:hidden}
     <p><span id="game-count">16</span> 款小遊戲掛在這面牆上，挑一款就開玩，玩到上課鐘響。手機用手指，電腦用鍵盤或滑鼠。</p>
   </header>
 
+  <div class="me-bar" id="me-bar">
+    <button class="me-card" id="me-open" type="button" aria-label="我的攤位">
+      <span class="avatar" id="me-avatar">?</span>
+      <span class="me-info">
+        <span class="me-line"><span class="me-title" id="me-title"></span><b class="me-name" id="me-name">連線中…</b><span class="me-lv" id="me-lv"></span></span>
+        <span class="xpbar"><i id="me-xpfill"></i></span>
+        <small class="me-xp" id="me-xp"></small>
+      </span>
+    </button>
+    <button class="prog" id="task-btn" type="button">
+      <span class="dot" id="task-dot" hidden></span>
+      <span class="lb">📋 今日任務</span>
+      <span class="v" id="task-count">0<small>/ 3</small></span>
+      <span class="s" id="task-sub"></span>
+    </button>
+    <button class="prog week" id="wk-btn" type="button">
+      <span class="dot" id="wk-dot" hidden></span>
+      <span class="flag" id="wk-flag" hidden></span>
+      <span class="lb">🏆 本週排行</span>
+      <span class="v" id="wk-v">—</span>
+      <span class="s" id="wk-s"></span>
+    </button>
+  </div>
+
   <div class="tools">
     <div class="chips" id="chips" role="group" aria-label="依類型篩選"></div>
     <button 
       class="random alt" id="all-btn" type="button">
       <svg width="800px" height="800px" viewBox="0 0 1024 1024" class="icon" style="vertical-align: middle;fill: #000000;overflow: hidden;" version="1.1" xmlns="http://www.w3.org/2000/svg"><path d="M459.7248 816.4352h149.3504c-26.368-26.624-71.8336-82.688-0.9728-169.472-24.5248 4.7104-50.4832 11.4176-77.0048 11.4176-28.7232 0-56.32-7.168-82.688-12.6976 39.5264 37.1712 83.3536 94.5664 11.3152 170.752z" fill="#FFAC48" /><path d="M545.6384 661.6064s-33.5872 74.3424-0.3584 147.968c48.384 1.536 63.1296 3.1232 63.1296 3.1232s-82.9952-52.2752-7.7312-160.7168c-23.4496-4.352-55.04 9.6256-55.04 9.6256z" fill="#FC992D" /><path d="M774.7584 192.9216H287.8976c-22.0672 0-39.936-17.8688-39.936-39.936V145.92c0-22.0672 17.8688-39.936 39.936-39.936h486.8608c22.0672 0 39.936 17.8688 39.936 39.936v7.0656c0 22.016-17.8688 39.936-39.936 39.936z" fill="#FFAC48" /><path d="M740.3008 114.2272s28.4672 13.3632 28.4672 32.8192-5.2224 30.5152-34.56 33.6896c34.56 0 70.8608 6.656 71.7312-31.9488s-48.2304-34.56-65.6384-34.56z" fill="#FC992D" /><path d="M551.4752 658.2784H522.24c-124.8768 0-226.048-101.2224-226.048-226.048V207.6672c0-3.4304 2.7648-6.2464 6.2464-6.2464h468.9408c3.4304 0 6.2464 2.7648 6.2464 6.2464v224.512c-0.1024 124.8768-101.2736 226.0992-226.1504 226.0992z" fill="#F2C336" /><path d="M721.408 192.5632v199.0656c0 44.1344-19.3536 233.1648-223.8464 260.3008 90.624 0 235.4688-15.5136 279.6544-214.5792 3.8912-185.1392-3.5328-244.4288-3.5328-244.4288l-52.2752-0.3584z" fill="#E8A200" /><path d="M266.496 504.1152c-132.6592-15.616-134.5536-90.3168-134.5536-119.8592V309.6064c0-4.6592 3.8912-8.3968 8.6528-8.3968h94.8736V234.2912H161.6384c-42.7008 0-77.4656 33.792-77.4656 75.3152v74.7008c0 111.9744 74.752 179.456 210.4832 190.1056 0.9216 0.0512 1.8944 0.1024 2.816 0.1024 9.8304 0 8.9088-7.2192 5.4272-15.36-14.6944-17.408-26.6752-34.2528-36.4032-55.04z" fill="#FFAC48" /><path d="M198.8096 235.9296v54.016s-56.064-4.6592-67.3792-4.6592-34.2528-0.3072-34.2528 28.16V390.144c0 9.5744-0.8704 90.624 87.4496 128.6656 24.9856 9.8816 50.2784 13.056 50.2784 13.056l20.992 37.8368 27.4944-3.8912-30.6176-51.5072s-120.064-28.672-127.0272-101.0688c-6.9632-72.448 5.0176-109.6192 5.0176-109.6192l95.6416-1.536 4.2496-63.5392-31.8464-2.6112z" fill="#FC992D" /><path d="M894.72 234.5984h-79.2064v66.8672h100.2496c4.7616 0 8.6528 3.7888 8.6528 8.3968v74.7008c0 29.5936-0.0512 106.4448-132.864 122.0096-9.728 20.736-22.0672 39.9872-36.7616 57.344a34.67264 34.67264 0 0 0 25.1392 10.8544c0.9216 0 1.8432 0 2.816-0.1024 112.128-13.4144 189.44-78.1312 189.44-190.1056V309.9136c0-41.5232-34.7648-75.3152-77.4656-75.3152z" fill="#FFAC48" /><path d="M912.2816 241.4592c-25.2928-3.7888-40.3968 1.4336-40.3968 1.4336S936.96 264.0896 936.96 314.624v87.1424c0 13.3632-8.448 66.2528-41.8304 90.624-31.0272 22.6816-65.3312 41.0624-124.0064 49.8176-5.0688 7.4752-10.4448 14.7968-16.3328 21.7088 3.0208 3.1744 6.656 5.7856 10.7008 7.6288l65.4336-6.5024c3.7888-1.0752 7.5776-2.2528 11.264-3.4816 23.7568-14.2336 127.4368-81.2544 123.8016-165.632-4.0448-95.232-1.1264-144.3328-53.7088-154.4704z" fill="#FC992D" /><path d="M725.9648 921.6512H331.6224v-63.4368a40.192 40.192 0 0 1 40.192-40.192h313.9584a40.192 40.192 0 0 1 40.192 40.192v63.4368z" fill="#8F93FB" /><path d="M638.976 825.1904s44.6464 7.936 44.6464 34.2016v52.8896h38.144v-81.152l-82.7904-5.9392z" fill="#787CF5" /><path d="M55.9616 389.4272c8.4992 0 15.36-6.8608 15.36-15.36V363.008c0-8.4992-6.8608-15.36-15.36-15.36s-15.36 6.8608-15.36 15.36v11.0592c0 8.448 6.8608 15.36 15.36 15.36z" fill="#333333" /><path d="M886.1184 219.2384h-93.2352v-8.5504c0-1.8432-0.2048-3.584-0.4608-5.376 21.8112-7.424 37.632-28.0576 37.632-52.3776v-7.0656c0-30.5152-24.832-55.296-55.296-55.296H448.8192c-8.4992 0-15.36 6.8608-15.36 15.36s6.8608 15.36 15.36 15.36h325.888c13.568 0 24.576 11.008 24.576 24.576v7.0656c0 13.568-11.0592 24.576-24.576 24.576h-9.216c-2.048-0.4096-4.1472-0.6144-6.3488-0.6144H262.4c-2.1504 0-4.3008 0.2048-6.3488 0.6144h-14.2848c-13.568 0-24.576-11.008-24.576-24.576v-7.0656c0-13.568 11.0592-24.576 24.576-24.576H371.2c8.4992 0 15.36-6.8608 15.36-15.36s-6.8608-15.36-15.36-15.36H241.7664c-30.5152 0-55.296 24.832-55.296 55.296v7.0656c0 26.0608 18.176 47.9232 42.4448 53.76-0.1536 1.28-0.256 2.6112-0.256 3.9424v8.2432H133.376c-51.2 0-92.8256 40.6528-92.8256 90.6752 0 8.4992 6.8608 15.36 15.36 15.36s15.36-6.8608 15.36-15.36c0-33.0752 27.8528-59.9552 62.1056-59.9552H218.112v36.1472H133.376c-13.2608 0-24.0128 10.6496-24.0128 23.7568v74.7008c0 29.1328 0 116.5824 137.8816 136.1408 5.0688 10.0352 10.752 19.712 17.0496 29.0304 1.9456 3.2256 3.9424 6.4512 6.0416 9.5744-0.8704 0.0512-1.7408 0.1024-2.6624 0-78.9504-6.1952-176.6912-35.7376-193.792-141.4656a15.33952 15.33952 0 0 0-17.6128-12.6976 15.34976 15.34976 0 0 0-12.6976 17.6128c15.8208 97.8944 94.5664 157.2864 221.696 167.2192a49.54112 49.54112 0 0 0 24.8832-4.5056c28.5184 33.1264 65.3824 58.8288 107.3664 73.7792 0.5632 0.6144 1.1776 1.1776 1.8432 1.6896 25.5488 19.2512 55.04 45.1072 55.8592 74.6496 0.6144 20.8384-13.1072 43.4688-40.6016 67.328H335.5648c-30.6176 0-55.552 24.9344-55.552 55.552 0 8.4992 6.8608 15.36 15.36 15.36s15.36-6.8608 15.36-15.36c0-13.6704 11.1104-24.832 24.832-24.832h350.208c13.6704 0 24.832 11.1104 24.832 24.832v48.0768h-399.872v-5.9904c0-8.4992-6.8608-15.36-15.36-15.36s-15.36 6.8608-15.36 15.36v21.3504c0 8.4992 6.8608 15.36 15.36 15.36h430.5408c8.4992 0 15.36-6.8608 15.36-15.36V858.112c0-30.6176-24.9344-55.552-55.552-55.552H616.448c-19.5072-16.0256-38.912-35.7888-40.1408-61.7984-1.1264-23.808 13.312-50.5856 43.008-79.5648 0.3072-0.3072 0.512-0.6144 0.8192-0.9728a254.22336 254.22336 0 0 0 110.5408-74.24 50.08896 50.08896 0 0 0 23.552 3.8912c142.7968-11.1616 224.6656-86.0672 224.6656-205.4144V309.9136c0.0512-50.0224-41.5744-90.6752-92.7744-90.6752zM140.0832 384.3072V316.5184h88.576v103.5264c0 23.4496 3.2768 46.1312 9.2672 67.7376-97.792-18.5856-97.8432-75.3152-97.8432-103.4752z m405.6064 358.0416c1.1264 24.1664 12.3904 43.8272 24.8832 58.7264H459.264c18.3296-22.1184 27.2384-44.4416 26.624-66.6112-0.6656-23.808-12.1344-44.3904-27.5456-62.0032 7.8848 0.768 15.872 1.1776 23.9616 1.1776h57.088c10.3424 0 20.48-0.7168 30.5152-1.8944-17.2032 24.1152-25.2928 47.7696-24.2176 70.6048z m-6.3488-99.4304H482.2528c-69.7856 0-132.1472-32.256-173.056-82.6368-0.512-2.304-1.536-4.5568-3.1744-6.4512a246.4512 246.4512 0 0 1-16.4864-22.016 221.21984 221.21984 0 0 1-30.1568-111.7184v-209.408c0-1.024 0.512-1.8432 1.28-2.4064h500.224c0.768 0.5632 1.28 1.3824 1.28 2.4064v209.408c0 30.72-6.2464 60.0064-17.5616 86.6816-8.6016 16.9472-18.9952 32.8704-31.1808 47.3088-2.2528 2.7136-3.4304 5.9392-3.584 9.2672-40.8576 48.5888-102.144 79.5648-170.496 79.5648z m408.8832-258.3552c0 131.7888-106.752 167.7824-196.352 174.7968h-0.8192a253.0304 253.0304 0 0 0 20.2752-37.1712c0.256-0.512 0.512-0.9728 0.768-1.4336 138.0352-19.5584 138.0352-107.0592 138.0352-136.192v-5.7344c0-8.4992-6.8608-15.36-15.36-15.36s-15.36 6.8608-15.36 15.36v5.7344c0 28.0064-0.0512 84.0704-95.744 103.0656a253.952 253.952 0 0 0 9.216-67.584V316.8256h86.528v13.824c0 8.4992 6.8608 15.36 15.36 15.36s15.36-6.8608 15.36-15.36v-20.7872c0-13.1072-10.752-23.7568-24.0128-23.7568h-84.8896v-36.1472h84.8896c34.2528 0 62.1056 26.88 62.1056 59.9552v74.6496z" fill="#333333" /><path d="M536.8832 305.7664l22.6304 44.5952c1.7408 3.3792 5.0688 5.7344 8.9088 6.2976l50.5856 7.168c9.6768 1.3824 13.568 12.9536 6.5536 19.6096l-36.608 34.7136c-2.7648 2.6624-4.0448 6.4512-3.3792 10.1888l8.6528 48.9984c1.6384 9.3696-8.4992 16.5376-17.152 12.1344l-45.2608-23.1424c-3.4304-1.7408-7.5776-1.7408-11.008 0l-45.2608 23.1424c-8.6528 4.4544-18.7904-2.7136-17.152-12.1344l8.6528-48.9984c0.6656-3.7376-0.6144-7.5264-3.3792-10.1888l-36.608-34.7136c-7.0144-6.656-3.1232-18.2272 6.5536-19.6096l50.5856-7.168c3.84-0.5632 7.168-2.9184 8.9088-6.2976l22.6304-44.5952c4.3008-8.5504 16.8448-8.5504 21.1456 0z" fill="#FF6339" /><path d="M613.6832 363.776c-0.0512 0-0.1024-0.0512-0.1536-0.0512l-40.6528-18.8928c-3.84-0.5632-7.168-2.9184-8.9088-6.2976l-22.3744-12.7488-24.8832-25.7024c-2.6624 0.9728 0.2048 0.9216-1.2288 3.7376l-10.496 22.784c4.1472 7.0656 7.7312 14.08 10.496 19.5072 4.1472 8.0896 17.9712 21.4528 35.072 22.3744 17.1008 0.8704 26.5216 1.9968 26.5216 1.9968s-20.3776 17.1008-24.9856 22.1184c-4.608 5.0176-12.6976 15.36-9.8816 30.6688 2.8672 15.36 8.7552 52.3776 8.7552 52.3776l19.5072 12.288 9.4208-88.9344 33.792-35.2256z" fill="#F94A21" /><path d="M574.208 512c-4.608 0-9.216-1.0752-13.5168-3.2768l-52.8896-27.0336-52.8896 27.0336c-10.0864 5.12-21.9648 4.1472-31.0784-2.56-8.8576-6.5536-13.2096-17.3056-11.3152-28.1088l10.0352-56.7808a15.4112 15.4112 0 0 1 0.1536-20.992 15.36 15.36 0 0 1 21.7088-0.5632c7.0144 6.656 10.24 16.3328 8.5504 25.8048l-9.6256 54.528 50.944-26.0608c8.448-4.3008 18.5344-4.3008 26.9824 0l50.944 26.0608-9.6256-54.528c-1.6896-9.472 1.536-19.1488 8.5504-25.8048l40.3456-38.2464-56.1664-7.936a29.31712 29.31712 0 0 1-22.0672-15.6672l-25.4976-50.2784L482.2528 337.92a29.31712 29.31712 0 0 1-22.0672 15.6672l-56.064 7.936 6.5536 5.888a15.32928 15.32928 0 0 1 1.0752 21.7088 15.32928 15.32928 0 0 1-21.7088 1.0752l-9.8304-8.8576c-8.3456-7.936-11.3152-19.2512-7.936-29.7984 3.4304-10.7008 12.544-18.3296 23.808-19.968l59.0336-8.3456L481.4336 271.36a29.27104 29.27104 0 0 1 26.2144-15.9744c11.1616 0 21.1968 6.144 26.2144 15.9744l26.3168 51.8656 59.0336 8.3456c11.264 1.5872 20.3776 9.216 23.808 19.968 3.3792 10.5472 0.4608 21.8624-7.68 29.5424l-42.4448 40.2432 9.984 56.7296c1.8944 10.752-2.4064 21.5552-11.3152 28.1088-5.0688 3.84-11.2128 5.8368-17.3568 5.8368z" fill="#333333" /><path d="M327.936 434.8928a12.8 12.8 0 0 1-12.8-12.8v-13.568a12.8 12.8 0 0 1 25.6 0v13.568c0 7.0656-5.6832 12.8-12.8 12.8zM327.936 375.1424a12.8 12.8 0 0 1-12.8-12.8V267.1616a12.8 12.8 0 0 1 25.6 0v95.1808c0 7.0656-5.6832 12.8-12.8 12.8zM462.3872 872.2944h-49.3568a12.8 12.8 0 0 1 0-25.6h49.3568a12.8 12.8 0 0 1 0 25.6zM373.0432 872.2944h-7.3728a12.8 12.8 0 0 1 0-25.6h7.3728a12.8 12.8 0 0 1 0 25.6zM481.2288 162.1504H353.0752a12.8 12.8 0 0 1 0-25.6h128.1536a12.8 12.8 0 0 1 0 25.6zM313.088 162.1504h-7.3728a12.8 12.8 0 0 1 0-25.6h7.3728a12.8 12.8 0 0 1 0 25.6z" fill="#FFFFFF" /><path d="M461.6704 392.192c-6.144 0-11.52-4.4032-12.5952-10.6496-1.1776-6.9632 3.4816-13.568 10.4448-14.7456l8.2944-1.4336c6.9632-1.1776 13.568 3.4816 14.7456 10.4448s-3.4816 13.568-10.4448 14.7456l-8.2944 1.4336c-0.7168 0.1536-1.4336 0.2048-2.1504 0.2048z" fill="#FFFFFF" /></svg>
-      總排行榜
+      歷史排行
     </button>
     <button class="random alt news-btn" id="news-btn" type="button">
       📢 最新消息<span class="dot" id="news-dot" hidden></span>
@@ -260,7 +406,7 @@ body.ranking{overflow:hidden}
   </section>
 
   <div id="shelves"></div>
-  <p class="foot">「我的最高」只存在這台裝置的瀏覽器裡；「第一名」是線上排行榜，玩完會自動上傳你的成績。點卡片上的「第一名」可以看完整排行榜，在遊戲裡按右上角的「排行榜」可以看前 20 名。</p>
+  <p class="foot">「我的最高」只存在這台裝置的瀏覽器裡；「第一名」是線上排行榜，玩完會自動上傳你的成績。點卡片上的「第一名」可以看完整排行榜，在遊戲裡按右上角的「排行榜」可以看前 20 名。排行榜分「本週」和「歷史」，本週榜每週一 00:00 歸零；每日任務和攤主等級存在線上，跟著這個瀏覽器走。</p>
 </div>
 
 <section class="player" id="player" hidden aria-label="遊戲畫面">
@@ -275,6 +421,7 @@ body.ranking{overflow:hidden}
     <div class="status" id="status"></div>
     <section class="rank-panel" id="rank-panel" hidden aria-label="排行榜">
       <div class="rank-head"><h3 id="rank-title">排行榜</h3><button class="rank-close" id="rank-close" type="button" aria-label="關閉排行榜">✕</button></div>
+      <div class="rank-tabs" id="rank-scope"></div>
       <div class="rank-tabs" id="rank-tabs" hidden></div>
       <ol class="rank-list" id="rank-list"></ol>
       <div class="rank-note" id="rank-note" hidden></div>
@@ -286,17 +433,53 @@ body.ranking{overflow:hidden}
 <section class="rankpage" id="rankpage" hidden aria-label="排行榜">
   <div class="pbar">
     <button class="pbtn solid" id="rp-back" type="button">← 大廳</button>
-    <h2>排行榜</h2>
+    <h2 id="rp-h">排行榜</h2>
+    <button class="pbtn" id="rp-arena" type="button">🏆 擂台總覽</button>
   </div>
   <div class="rp-body">
     <nav class="rp-tabs" id="rp-tabs" aria-label="選擇遊戲"></nav>
     <div class="rp-card">
       <div class="rp-head"><h3 id="rp-title"></h3><small id="rp-sub"></small></div>
+      <div class="rank-tabs" id="rp-scope"></div>
       <div class="rank-tabs" id="rp-levels" hidden></div>
       <ol class="rank-list" id="rp-list"></ol>
       <div class="rank-note" id="rp-note" hidden></div>
       <div class="rank-me" id="rp-me"></div>
     </div>
+  </div>
+</section>
+<section class="rankpage" id="weekpage" hidden aria-label="本週擂台">
+  <div class="pbar">
+    <button class="pbtn solid" id="wk-back" type="button">← 大廳</button>
+    <h2>本週擂台</h2>
+    <button class="pbtn" id="wk-full" type="button">完整週榜</button>
+  </div>
+  <div class="rp-body">
+    <div class="wk-hero">
+      <small id="wk-week"></small>
+      <span class="cd" id="wk-cd"></span>
+      <small>擂主 +300 券和 🏆；人氣王前 3 名 +200 券，下週名字旁掛 👑</small>
+    </div>
+    <div class="wk-tiles">
+      <div class="wk-tile"><span class="lb">本週人氣王</span><b id="wk-pop">—</b><span id="wk-pop-s"></span></div>
+      <div class="wk-tile"><span class="lb">我是擂主</span><b id="wk-mine">—</b><span id="wk-mine-s"></span></div>
+    </div>
+    <section class="wk-sec">
+      <h3>可以搶的擂台<small>被搶走 → 挑戰中 → 空擂台 → 其他</small></h3>
+      <div class="wk-filter" id="wk-filter"></div>
+      <ul class="arena" id="wk-arena"></ul>
+      <p class="wk-empty" id="wk-note">載入中…</p>
+    </section>
+    <section class="wk-sec">
+      <h3>本週人氣王<small>比本週夜市券</small></h3>
+      <ol class="pop3" id="wk-poplist"></ol>
+      <p class="wk-empty" id="wk-popnote" hidden></p>
+      <a class="more" href="#rank/pop">完整人氣王榜 →</a>
+    </section>
+    <section class="wk-sec">
+      <h3>上週冠軍牆<small id="wk-lastweek"></small></h3>
+      <div class="wall" id="wk-wall"></div>
+    </section>
   </div>
 </section>
 <div class="dialog-back" id="name-dialog" hidden>
@@ -316,7 +499,7 @@ body.ranking{overflow:hidden}
 </div>
 <div class="dialog-back" id="all-dialog" hidden>
   <div class="dialog all" role="dialog" aria-labelledby="all-title">
-    <div class="all-head"><h3 id="all-title">總排行榜</h3><button id="all-close" type="button" aria-label="關閉">✕</button></div>
+    <div class="all-head"><h3 id="all-title">歷史排行・各款第一名</h3><button id="all-close" type="button" aria-label="關閉">✕</button></div>
     <div class="rank-tabs" id="all-tabs"></div>
     <div class="all-list" id="all-list"></div>
   </div>
@@ -329,6 +512,43 @@ body.ranking{overflow:hidden}
       <div class="news-body" id="news-body"><p>載入中…</p></div>
     </div>
     <div class="news-foot"><button class="btn-main" id="news-ok" type="button">關閉</button></div>
+  </div>
+</div>
+<div class="dialog-back" id="task-dialog" hidden>
+  <div class="dialog tasks" role="dialog" aria-labelledby="task-title">
+    <div class="dlg-head"><h3 id="task-title">今日任務<small id="task-date"></small></h3><button id="task-close" type="button" aria-label="關閉">✕</button></div>
+    <ol class="task-list" id="task-list"></ol>
+    <div class="stampcard">
+      <h4>本週集章卡<span id="tk-streak"></span></h4>
+      <div class="stamps" id="tk-stamps"></div>
+    </div>
+    <p class="tk-foot">3 個任務全清 +50 券並蓋一個章，每天 00:00 換新任務。<br><span id="tk-tomorrow"></span></p>
+  </div>
+</div>
+<div class="dialog-back" id="pf-dialog" hidden>
+  <div class="dialog profile" role="dialog" aria-labelledby="pf-title">
+    <div class="dlg-head"><h3 id="pf-title">我的攤位</h3><button id="pf-close" type="button" aria-label="關閉">✕</button></div>
+    <div class="pf-head">
+      <span class="avatar" id="pf-avatar">?</span>
+      <span class="me-info">
+        <span class="me-line"><span class="me-title" id="pf-rank"></span><b class="me-name" id="pf-name"></b><span class="me-lv" id="pf-lv"></span></span>
+        <span class="xpbar"><i id="pf-xpfill"></i></span>
+        <small class="me-xp" id="pf-xp"></small>
+        <span class="pf-next" id="pf-next"></span>
+      </span>
+    </div>
+    <button class="btn-main" id="pf-setname" type="button" hidden>取個名字上排行榜</button>
+    <div class="pf-stats" id="pf-stats"></div>
+    <h4 class="sec">徽章牆<small style="font:500 .76rem var(--body);color:var(--muted);margin-left:8px">點一枚掛在排行榜名字旁</small></h4>
+    <div class="badge-wall" id="pf-badges"></div>
+  </div>
+</div>
+<div class="dialog-back" id="cb-dialog" hidden>
+  <div class="dialog celebrate" role="dialog" aria-labelledby="cb-title">
+    <div class="cb-icon" id="cb-icon"></div>
+    <h3 id="cb-title"></h3>
+    <p id="cb-text"></p>
+    <div class="dialog-actions"><button class="btn-main" id="cb-ok" type="button">好耶！</button></div>
   </div>
 </div>
 <div class="toast" id="toast" hidden role="status"></div>
@@ -539,14 +759,15 @@ renderChips(); renderShelves(); applyFilter(); refreshCards(); route();
 
 <script type="module">
 /* ---------- 線上排行榜：卡片上的第一名、遊戲裡的前 20 名、上傳成績 ---------- */
-import { submitScore, getBoard, cleanName, isMock, watchFeed, logPlay, getNews } from './leaderboard.js';
+import { submitScore, getBoard, cleanName, isMock, watchFeed, logPlay, getNews, getWeekBoard, getPopBoard, getSettle, weekKey, dayKey } from './leaderboard.js';
+import * as P from './player.js';
 
 const $ = id => document.getElementById(id);
 const local = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
-const UNIT = { hop: '格', tower: '層', piano: '音', plane: '枝', 'mines-easy': '秒', 'mines-mid': '秒', 'mines-hard': '秒' };
+const UNIT = { pop: '券', chicken: '元', hop: '格', tower: '層', piano: '音', plane: '枝', 'mines-easy': '秒', 'mines-mid': '秒', 'mines-hard': '秒' };
 const MINES = [['mines-easy', '初級'], ['mines-mid', '中級'], ['mines-hard', '高級']];
 const isAsc = g => g.startsWith('mines-');
 const better = (g, a, b) => (isAsc(g) ? a < b : a > b);
@@ -555,9 +776,16 @@ const fmt = (g, v) => `${Number(v).toLocaleString()} ${UNIT[g] || '分'}`;
 
 /* ---------- 提示訊息 ---------- */
 let toastT = 0;
+const toastQ = [];                                                 // 排隊顯示，任務完成和上傳成績不會互相蓋掉
 function toast(msg) {
-  const t = $('toast'); t.textContent = msg; t.hidden = false;
-  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2800);
+  toastQ.push(msg); if (toastQ.length > 5) toastQ.splice(0, toastQ.length - 5);
+  if (!toastT) nextToast();
+}
+function nextToast() {
+  const t = $('toast'), msg = toastQ.shift();
+  if (msg == null) { t.hidden = true; toastT = 0; return; }
+  t.textContent = msg; t.hidden = false;
+  toastT = setTimeout(nextToast, toastQ.length ? 1900 : 2800);
 }
 
 /* ---------- 第一次上榜時取名字 ---------- */
@@ -626,8 +854,10 @@ addEventListener('message', async e => {
   if (!frame || e.source !== frame.contentWindow) return;          // 只收目前這款遊戲傳的
   const d = e.data;
   if (!d || d.type !== 'arcade:score' || typeof d.game !== 'string' || !Number.isInteger(d.score)) return;
+  P.onScore(d.game, d.score).then(handleEvents).catch(err => console.warn('任務進度沒更新到', err));   // 任務、等級、週榜
   if (!isAsc(d.game) && d.score <= 0) { logPlay(d.game, local.get('arcade.name'), d.score); return; }
   const name = await getName();
+  if (name) P.setName(name).catch(() => {});
   logPlay(d.game, name, d.score);                                  // 每局都記到後台，略過取名就記成匿名
   if (!name) { toast('這次先不上傳，下次玩完會再問你'); return; }
   try {
@@ -652,43 +882,72 @@ function currentGameId() {
 }
 const panelUI = { list: $('rank-list'), note: $('rank-note'), me: $('rank-me'), g: null };
 const boardCache = new Map();                                   // 榜單快取 3 分鐘；自己上傳成績後會清掉
-async function boardRows(g, n) {
-  const k = g + ':' + n, c = boardCache.get(k);
+const scopeNow = () => (local.get('arcade.rank.scope') === 'all' ? 'all' : 'week');   // 預設看本週
+async function boardRows(g, n, scope) {
+  const k = `${g}:${n}:${scope}`, c = boardCache.get(k);
   if (c && Date.now() - c.at < TTL) return c.rows;
-  const rows = await getBoard(g, n);
+  const rows = g === 'pop' ? await getPopBoard(n) : scope === 'week' ? await getWeekBoard(g, n) : await getBoard(g, n);
   boardCache.set(k, { rows, at: Date.now() });
   return rows;
 }
+function nameCell(r) {                                             // 週榜、人氣王：👑＋名字顏色＋掛的徽章＋等級
+  const sp = document.createElement('span'); sp.className = 'nm';
+  if (r.lv == null) { sp.textContent = r.name; return sp; }
+  const lk = P.look(r.lv), nm = document.createElement('span');
+  nm.textContent = r.name; nm.className = (lk.color ? 'nc-' + lk.color : '') + (lk.glow ? ' nc-glow' : '');
+  if (r.crown) sp.append('👑 ');
+  sp.append(nm);
+  if (r.badge) { const b = document.createElement('span'); b.className = 'pb'; b.textContent = P.badgeIcon(r.badge); sp.append(b); }
+  const lv = document.createElement('span'); lv.className = 'lvs'; lv.textContent = 'Lv ' + r.lv; sp.append(lv);
+  sp.title = `${lk.title} ${r.name}`;
+  return sp;
+}
 async function showBoard(g, ui = panelUI, n = 20) {             // ui：遊戲內面板或排行榜頁各自的容器
+  const scope = g === 'pop' ? 'week' : scopeNow();
   ui.g = g;
-  const me = local.get('arcade.name');
+  const me = local.get('arcade.name'), uid = P.me()?.uid;
   ui.list.innerHTML = ''; ui.note.hidden = false; ui.note.textContent = '載入中…'; ui.me.textContent = '';
   try {
-    const rows = await boardRows(g, n);
+    const rows = await boardRows(g, n, scope);
     if (ui.g !== g) return;
+    const isMe = r => (scope === 'week' ? uid && r.uid === uid : r.name === me);
     ui.note.hidden = rows.length > 0;
-    if (!rows.length) ui.note.textContent = '還沒有人上榜，玩一局搶第一名！';
+    if (!rows.length) ui.note.textContent = g === 'pop' ? '這週還沒有人賺夜市券，做個每日任務就上榜！'
+      : scope === 'week' ? '這週還沒有人上榜，玩一局搶本週第一！' : '還沒有人上榜，玩一局搶第一名！';
     rows.forEach((r, i) => {
       const li = document.createElement('li');
-      if (r.name === me) li.className = 'me';
-      for (const [cls, text] of [['no', i + 1], ['nm', r.name], ['sc', fmt(g, r.score)]]) {
-        const sp = document.createElement('span'); sp.className = cls; sp.textContent = text; li.append(sp);
-      }
+      if (isMe(r)) li.className = 'me';
+      const no = document.createElement('span'); no.className = 'no'; no.textContent = i + 1;
+      const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = fmt(g, r.score);
+      li.append(no, nameCell(r), sc);
       ui.list.append(li);
     });
-    const mine = rows.findIndex(r => r.name === me);
-    ui.me.textContent = !me ? '玩完一局就能取名字上榜'
-      : mine >= 0 ? `你是第 ${mine + 1} 名（${me}）` : `你的名字是「${me}」，還沒進前 ${n} 名`;
+    const mine = rows.findIndex(isMe), who = P.me()?.p.name || me;
+    ui.me.textContent = !who ? '玩完一局就能取名字上榜'
+      : g === 'pop' ? (mine >= 0 ? `本週你是第 ${mine + 1} 名（${fmt('pop', rows[mine].score)}）` : `本週你有 ${fmt('pop', P.me()?.p.weekXp.xp || 0)}，還沒進前 ${n} 名`)
+      : mine >= 0 ? `${scope === 'week' ? '本週' : ''}你是第 ${mine + 1} 名（${who}）`
+      : scope === 'week' ? `本週還沒進前 ${n} 名，玩一局就會上榜` : `你的名字是「${who}」，還沒進前 ${n} 名`;
     if (isMock) ui.me.textContent += '・目前是本機測試資料';
   } catch (e) {
+    console.warn('排行榜讀取失敗', e);
     if (ui.g !== g) return;
     ui.note.hidden = false; ui.note.textContent = '排行榜暫時連不上，稍後再試。';
+  }
+}
+function scopeTabs(el, onPick) {                                  // 本週／歷史切換
+  el.innerHTML = '';
+  for (const [k, label] of [['week', `本週 ${weekKey().slice(5)}`], ['all', '歷史']]) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', String(scopeNow() === k));
+    b.onclick = () => { local.set('arcade.rank.scope', k); el.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); onPick(); };
+    el.append(b);
   }
 }
 function openRank() {
   const id = currentGameId();
   if (!id) return;
   $('rank-title').textContent = `${document.querySelector(`.card[data-id="${id}"] .name`).textContent}・前 20 名`;
+  scopeTabs($('rank-scope'), () => panelUI.g && showBoard(panelUI.g));
   const tabs = $('rank-tabs');
   if (id === 'mines') {
     let lv = 'easy'; try { lv = JSON.parse(local.get('mines.lv')) || 'easy'; } catch (e) {}
@@ -800,7 +1059,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !newsDialog.hidden)
 getNews(1).then(([v]) => { if (v && v.version !== local.get('arcade.news.seen')) $('news-dot').hidden = false; }).catch(() => {});
 
 /* ---------- 排行榜頁：#rank/<遊戲 id 或 mines-easy|mid|hard>，上面用遊戲當標籤 ---------- */
-const rp = { page: $('rankpage'), tabs: $('rp-tabs'), levels: $('rp-levels'), title: $('rp-title'), sub: $('rp-sub'),
+const rp = { page: $('rankpage'), tabs: $('rp-tabs'), levels: $('rp-levels'), scope: $('rp-scope'), title: $('rp-title'), sub: $('rp-sub'),
   ui: { list: $('rp-list'), note: $('rp-note'), me: $('rp-me'), g: null } };
 const RP_N = 50;
 let rpOpen = false;
@@ -808,6 +1067,10 @@ const minesLevel = () => { const v = local.get('arcade.rank.mines'); return MINE
 function rpGo(board) { history.replaceState(null, '', '#rank/' + board); syncRankPage(); }   // 切標籤不新增瀏覽紀錄，「上一頁」一次就回大廳
 function buildRankTabs() {
   rp.tabs.innerHTML = '';
+  const cat = document.createElement('span'); cat.className = 'rp-cat'; cat.textContent = '總榜'; rp.tabs.append(cat);
+  const pop = document.createElement('button');
+  pop.type = 'button'; pop.className = 'chip'; pop.dataset.id = 'pop'; pop.textContent = '🏮 本週人氣王'; pop.onclick = () => rpGo('pop');
+  rp.tabs.append(pop);
   document.querySelectorAll('.shelf').forEach(sh => {
     const cat = document.createElement('span'); cat.className = 'rp-cat'; cat.textContent = sh.dataset.cat; rp.tabs.append(cat);
     sh.querySelectorAll('.card').forEach(a => {
@@ -821,7 +1084,7 @@ function buildRankTabs() {
 function syncRankPage() {
   const m = decodeURIComponent(location.hash).match(/^#rank(?:\/(.*))?$/);
   if (!m) {
-    if (rpOpen) { rpOpen = false; rp.page.hidden = true; document.body.classList.remove('ranking'); $('lobby').inert = !$('player').hidden; }
+    if (rpOpen) { rpOpen = false; rp.page.hidden = true; if (location.hash !== '#week') document.body.classList.remove('ranking'); $('lobby').inert = !$('player').hidden || location.hash === '#week'; }
     return;
   }
   if (!rpOpen) {
@@ -829,6 +1092,17 @@ function syncRankPage() {
     if (!rp.tabs.children.length) buildRankTabs();
   }
   const cards = [...document.querySelectorAll('.card')];
+  if ((m[1] || (!m[1] && local.get('arcade.rank'))) === 'pop') {    // 人氣王總榜：只有本週
+    local.set('arcade.rank', 'pop');
+    if (location.hash !== '#rank/pop') history.replaceState(null, '', '#rank/pop');
+    rp.tabs.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === 'pop')));
+    rp.levels.hidden = true; rp.scope.hidden = true;
+    rp.title.textContent = '本週人氣王'; rp.sub.textContent = `總榜 · ${weekKey()} · 比本週夜市券 · ${leftText(weekEnd() - Date.now())}`;
+    $('rp-h').textContent = '本週排行';
+    showBoard('pop', rp.ui, RP_N);
+    return;
+  }
+  rp.scope.hidden = false; scopeTabs(rp.scope, syncRankPage);
   let board = m[1] || local.get('arcade.rank') || '', gid = board.startsWith('mines-') ? 'mines' : board;
   if (!cards.some(c => c.dataset.id === gid)) gid = cards[0].dataset.id;            // 網址亂打就退回第一款
   if (gid === 'mines') { if (!MINES.some(([b]) => b === board)) board = minesLevel(); local.set('arcade.rank.mines', board); }
@@ -851,10 +1125,13 @@ function syncRankPage() {
     }
   }
   rp.title.textContent = gid === 'mines' ? `${title}・${MINES.find(([b]) => b === board)[1]}` : title;
-  rp.sub.textContent = `${card.closest('.shelf').dataset.cat} · ${board} · 前 ${RP_N} 名`;
+  const wk = scopeNow() === 'week';
+  $('rp-h').textContent = wk ? '本週排行' : '歷史排行榜';
+  rp.sub.textContent = `${card.closest('.shelf').dataset.cat} · ${board} · ${wk ? weekKey() : '歷史'} 前 ${RP_N} 名` + (wk ? ` · ${leftText(weekEnd() - Date.now())}` : '');
   showBoard(board, rp.ui, RP_N);
 }
 $('rp-back').addEventListener('click', () => { location.hash = ''; });
+$('rp-arena').addEventListener('click', () => { location.hash = '#week'; });
 addEventListener('keydown', e => { if (e.key === 'Escape' && rpOpen && $('all-dialog').hidden && $('name-dialog').hidden) location.hash = ''; });
 document.addEventListener('click', e => {                         // 大廳卡片上的「第一名」→ 該款排行榜頁
   const t = e.target.closest('.card .top'); if (!t) return;
@@ -904,6 +1181,328 @@ else {
     renderFeed();
   }, feedFail).catch(feedFail);
 }
+
+/* ---------- 夜市攤主之路：玩家列、今日任務、我的攤位、獎勵卡 ---------- */
+const KIND = { easy: '簡單', mid: '中等', special: '指定' };
+const WEEKDAY = ['一', '二', '三', '四', '五', '六', '日'];
+const titleOf = id => document.querySelector(`.card[data-id="${CSS.escape(id)}"] .name`)?.textContent ?? id;
+function paintName(el, m) {
+  el.className = 'me-name' + (m.color ? ' nc-' + m.color : '') + (m.glow ? ' nc-glow' : '');
+  el.textContent = (m.p.crownWeek === weekKey() ? '👑 ' : '') + (m.p.name || '還沒取名字');
+  if (m.p.badge) { const b = document.createElement('span'); b.className = 'pb'; b.textContent = P.badgeIcon(m.p.badge); el.append(b); }
+}
+function paintCard(pre, m) {                                       // 大廳玩家列與個人頁共用
+  const av = $(pre + '-avatar'); av.className = 'avatar ' + m.frame; av.textContent = (m.p.name || '?').slice(0, 1);
+  paintName($(pre + '-name'), m);
+  $(pre + '-lv').textContent = 'Lv ' + m.lv;
+  $(pre + '-xpfill').style.width = (m.cur / m.need * 100).toFixed(1) + '%';
+  $(pre + '-xp').textContent = `${m.cur.toLocaleString()} / ${m.need.toLocaleString()} 券・本週 ${m.p.weekXp.xp.toLocaleString()} 券`;
+}
+function markChallenge(tasks) {
+  const ch = tasks.find(t => t.kind === 'special');
+  document.querySelectorAll('.today-tag').forEach(x => x.remove());
+  const card = ch && document.querySelector(`.card[data-id="${ch.game}"]`);
+  if (card) { const t = document.createElement('span'); t.className = 'today-tag'; t.textContent = ch.done ? '挑戰完成 ✓' : '今日挑戰'; card.append(t); }
+}
+function renderMe() {
+  const m = P.me(); if (!m) return;
+  $('me-bar').classList.remove('offline'); $('task-btn').hidden = false;
+  paintCard('me', m); $('me-title').textContent = m.title;
+  const tasks = P.todayTasks(), n = tasks.filter(t => t.done).length;
+  $('task-count').innerHTML = `${n}<small>/ 3</small>`; $('task-dot').hidden = n >= 3;
+  const ch = tasks.find(t => t.kind === 'special');
+  $('task-sub').textContent = n >= 3 ? '今天全清了 ✓' : ch ? `挑戰：${titleOf(ch.game).replace('夜市', '')}` : '';
+  markChallenge(tasks);
+  if (!$('task-dialog').hidden) renderTasks();
+  if (!$('pf-dialog').hidden) renderProfile();
+}
+function renderTasks() {
+  P.refreshDay();
+  const m = P.me(), list = $('task-list');
+  $('task-date').textContent = dayKey().replace(/-/g, '/');
+  list.innerHTML = '';
+  for (const t of P.todayTasks()) {
+    const li = document.createElement('li'); li.className = t.done ? 'done' : '';
+    li.innerHTML = '<span class="tk-check"></span><span class="tk-text"><span></span><small></small></span><span class="tk-xp"></span>';
+    li.querySelector('.tk-check').textContent = t.done ? '✓' : '';
+    li.querySelector('.tk-text span').textContent = t.text;
+    const small = li.querySelector('small');
+    small.textContent = KIND[t.kind] + (t.need ? `・${Math.min(t.have, t.need)} / ${t.need}` : t.top != null ? `・今天最佳 ${fmt(t.game, t.top)}` : '');
+    if (t.game && !t.done) { const a = document.createElement('a'); a.href = '#' + t.game; a.textContent = ' 去挑戰 →'; small.append(a); }
+    li.querySelector('.tk-xp').textContent = `+${t.xp}`;
+    list.append(li);
+  }
+  const st = $('tk-stamps'); st.innerHTML = '';
+  P.stampWeek().forEach((d, i) => {
+    const s = document.createElement('span');
+    s.className = 'stamp' + (d.stamped ? ' on' : '') + (d.today ? ' today' : '');
+    s.textContent = d.stamped ? '攤' : WEEKDAY[i]; s.title = d.date; st.append(s);
+  });
+  const sk = m?.p.streak, alive = sk && (sk.last === dayKey() || sk.last === dayKey(Date.now() - 864e5));
+  $('tk-streak').textContent = alive && sk.days ? `連續 ${sk.days} 天全清` : `已蓋 ${m?.p.stamps || 0} 個章`;
+  const tm = P.tasksFor(dayKey(Date.now() + 864e5)).find(t => t.kind === 'special');
+  $('tk-tomorrow').textContent = tm ? `明天的挑戰：${titleOf(tm.game)}` : '';
+}
+function renderProfile() {
+  const m = P.me(); if (!m) return;
+  paintCard('pf', m); $('pf-rank').textContent = m.title;
+  const next = Object.keys(P.UNLOCKS).map(Number).find(k => k > m.lv);
+  $('pf-next').textContent = next ? `Lv ${next}「${P.look(next).title}」解鎖：${P.UNLOCKS[next]}` : '已經是夜市傳說了！';
+  $('pf-setname').hidden = !!m.p.name;
+  const total = document.querySelectorAll('.card[data-id]').length;
+  $('pf-stats').innerHTML = '';
+  for (const [v, label] of [[m.p.plays, '總局數'], [`${m.p.played.length}/${total}`, '玩過'], [m.p.stamps, '集章'], [m.p.xp, '累計券']]) {
+    const d = document.createElement('div'), b = document.createElement('b'); b.textContent = Number(v) === v ? v.toLocaleString() : v;
+    d.append(b, label); $('pf-stats').append(d);
+  }
+  const wall = $('pf-badges'); wall.innerHTML = '';
+  for (const bd of P.BADGES) {
+    const own = m.p.badges.includes(bd.id), b = document.createElement('button');
+    b.type = 'button'; b.className = 'bw' + (own ? '' : ' off'); b.disabled = !own;
+    b.setAttribute('aria-pressed', String(own && m.p.badge === bd.id));
+    b.innerHTML = '<span class="ic"></span><b></b><small></small>';
+    b.querySelector('.ic').textContent = bd.icon; b.querySelector('b').textContent = bd.name;
+    b.querySelector('small').textContent = own ? (m.p.badge === bd.id ? '掛著中' : '點一下掛上') : bd.cond;
+    if (own) b.onclick = () => P.setBadge(m.p.badge === bd.id ? '' : bd.id);
+    wall.append(b);
+  }
+}
+const openDlg = (id, render) => { render(); $(id).hidden = false; };
+$('task-btn').addEventListener('click', () => openDlg('task-dialog', renderTasks));
+$('me-open').addEventListener('click', () => (P.me() ? openDlg('pf-dialog', renderProfile) : toast('等級系統暫時連不上，稍後再試')));
+$('pf-setname').addEventListener('click', async () => { const n = await getName(); if (n) P.setName(n); });
+for (const id of ['task-dialog', 'pf-dialog']) {
+  const back = $(id);
+  back.querySelector('.dlg-head button').addEventListener('click', () => { back.hidden = true; });
+  back.addEventListener('click', e => { if (e.target === back || e.target.closest('a')) back.hidden = true; });
+}
+addEventListener('keydown', e => { if (e.key === 'Escape') for (const id of ['task-dialog', 'pf-dialog']) $(id).hidden = true; });
+
+/* 獎勵卡：升級、新徽章、全清、週結算。玩遊戲時先只跳提示，回大廳再一張張打開 */
+const celebQ = [];
+function celebrate() {
+  if (!$('player').hidden || !$('cb-dialog').hidden || !celebQ.length) return;
+  const e = celebQ.shift();
+  let icon = '🏮', title = '', text = '';
+  if (e.type === 'level') { icon = '🏮'; title = `升到 Lv ${e.lv}！`; text = `稱號：${e.title}` + (e.unlock ? `\n解鎖：${e.unlock}` : ''); }
+  if (e.type === 'badge') { const b = P.BADGES.find(x => x.id === e.id); icon = b.icon; title = `拿到徽章「${b.name}」`; text = `${b.cond}\n到「我的攤位」可以挑一枚掛在排行榜名字旁。`; }
+  if (e.type === 'clear') { icon = '📮'; title = '今日任務全清！'; text = `+${e.xp} 券，集章卡蓋上一格\n已經連續 ${e.days} 天`; }
+  if (e.type === 'week') {
+    icon = '🏆'; title = `上週（${e.week}）結算`;
+    const lines = [];
+    if (e.champs.length) lines.push(`週冠軍：${e.champs.map(b => titleOf(b.split('-')[0]) + (b.startsWith('mines-') ? '・' + MINES.find(([x]) => x === b)[1] : '')).join('、')}`);
+    if (e.popRank >= 0) lines.push(`人氣王第 ${e.popRank + 1} 名，這週名字旁掛 👑`);
+    lines.push(`獲得 ${e.xp} 券`); text = lines.join('\n');
+  }
+  $('cb-icon').textContent = icon; $('cb-title').textContent = title; $('cb-text').textContent = text;
+  $('cb-dialog').hidden = false; $('cb-ok').focus();
+}
+$('cb-ok').addEventListener('click', () => { $('cb-dialog').hidden = true; setTimeout(celebrate, 200); });
+function handleEvents(evs) {
+  if (!evs?.length) return;
+  const playing = !$('player').hidden;                              // 在大廳時直接開獎勵卡，不另外跳提示
+  for (const e of playing ? evs : []) {
+    if (e.type === 'task') toast(`✓ 任務完成：${e.task.text}　+${e.xp} 券`);
+    if (e.type === 'clear') toast(`📮 今日任務全清！+${e.xp} 券`);
+    if (e.type === 'level' && e === evs.filter(x => x.type === 'level').pop()) toast(`🏮 升級！Lv ${e.lv}「${e.title}」`);
+    if (e.type === 'badge') toast(`${P.badgeIcon(e.id)} 拿到新徽章`);
+  }
+  const lastLv = evs.filter(e => e.type === 'level').pop();          // 一次連升好幾級只開一張
+  const ORDER = { week: 0, clear: 1, level: 2, badge: 3 };          // 先看週結算／全清，再升級，最後徽章
+  celebQ.push(...evs.filter(e => ['badge', 'clear', 'week'].includes(e.type) || e === lastLv));
+  celebQ.sort((a, b) => ORDER[a.type] - ORDER[b.type]);
+  celebrate();
+  if (evs.some(e => e.type === 'weekbest')) P.afterSave().then(() => {   // 週榜寫進去後再重讀
+    boardCache.clear(); WK.at = 0; loadArena();
+    if (!$('rank-panel').hidden && panelUI.g) showBoard(panelUI.g);
+    if (rpOpen && rp.ui.g) showBoard(rp.ui.g, rp.ui, RP_N);
+  });
+}
+addEventListener('hashchange', () => { if (!currentGameId()) { P.refreshDay(); renderMe(); setTimeout(celebrate, 300); } });
+
+P.subscribe(renderMe);
+const gameList = [...document.querySelectorAll('.card[data-id]')].map(a => ({ id: a.dataset.id, title: a.querySelector('.name').textContent, cat: a.closest('.shelf').dataset.cat }));
+P.init({ games: gameList, fmt }).then(evs => { handleEvents(evs); loadArena(); }).catch(e => {
+  console.warn('攤主資料暫時連不上', e);
+  $('me-bar').classList.add('offline'); $('task-btn').hidden = true;          // 本週排行照樣能看（讀榜不用登入）
+  $('me-name').textContent = '等級系統暫時連不上'; $('me-title').textContent = '';
+  $('me-xp').textContent = '排行榜照常可以看，玩的分數也照樣上歷史榜';
+  loadArena();
+});
+
+/* ---------- 本週擂台：大廳小卡＋#week 總覽頁。每款本週第一名讀前 2 筆，快取 1 分鐘 ---------- */
+const WK = { page: $('weekpage'), open: false, data: null, at: 0, filter: 'all', loading: null };
+function weekEnd() {                                               // 下週一 00:00（台灣時間）
+  const t = dayKey(), wd = (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7;
+  return Date.parse(t + 'T00:00:00+08:00') + (7 - wd) * 864e5;
+}
+function arenaBoards() {
+  return [...document.querySelectorAll('.card[data-id]')].flatMap(a => {
+    const id = a.dataset.id, title = a.querySelector('.name').textContent, cat = a.closest('.shelf').dataset.cat;
+    const img = a.querySelector('.thumb img')?.getAttribute('src') || '';
+    return id === 'mines' ? MINES.map(([b, lv]) => ({ b, id, title: `${title}・${lv}`, cat, img })) : [{ b: id, id, title, cat, img }];
+  });
+}
+const seenKey = 'arcade.week.champ';                               // 上次看到「我是擂主」的榜，用來判斷被搶走
+function readSeen() { try { const v = JSON.parse(local.get(seenKey)); return v && v.week === weekKey() ? v.boards : []; } catch (e) { return []; } }
+const saveSeen = boards => local.set(seenKey, JSON.stringify({ week: weekKey(), boards }));
+async function loadArena(force) {
+  if (!force && WK.data && Date.now() - WK.at < TTL) { paintArena(); return; }
+  if (WK.loading) return WK.loading;
+  const week = weekKey(), last = weekKey(Date.now() - 7 * 864e5);
+  WK.loading = (async () => {
+    const boards = {};
+    await Promise.all(arenaBoards().map(async x => { try { boards[x.b] = await getWeekBoard(x.b, 2, week); } catch (e) { boards[x.b] = null; } }));
+    const pop = await getPopBoard(20, week).catch(() => null);
+    const settle = WK.data?.settleWeek === last ? WK.data.settle : await getSettle(last).catch(() => null);
+    WK.data = { week, boards, pop, settle, settleWeek: last }; WK.at = Date.now();
+  })().finally(() => { WK.loading = null; });
+  await WK.loading;
+  paintArena();
+}
+const ORDER_K = { lost: 0, close: 1, empty: 2, other: 3, mine: 4 };   // 被搶走、挑戰中最急，放最上面
+const LABEL_K = { empty: '空擂台', lost: '被搶走', close: '挑戰中', mine: '你是擂主', other: '' };
+function arenaRows() {
+  const m = P.me(), uid = m?.uid, wb = m && m.p.weekBest.week === weekKey() ? m.p.weekBest.s : {}, seen = readSeen();
+  const rows = [];
+  for (const x of arenaBoards()) {
+    const list = WK.data.boards[x.b]; if (list == null) continue;      // 這款讀取失敗就先略過
+    const top = list[0], mine = wb[x.b];
+    if (!top) { rows.push({ ...x, k: 'empty', s: '還沒人上榜，玩一局就是擂主' }); continue; }
+    if (uid && top.uid === uid) {
+      const sec = list[1];
+      rows.push({ ...x, k: 'mine', s: `你 ${fmt(x.b, top.score)}・` + (sec ? `第 2 名 ${sec.name} ${fmt(x.b, sec.score)}` : '還沒人追上來') }); continue;
+    }
+    const lost = seen.includes(x.b), gap = mine != null ? Math.abs(top.score - mine) : null;
+    const rk = list.findIndex(r => r.uid === uid);
+    const s = lost ? `${top.name} 搶走擂主：${fmt(x.b, top.score)}` + (gap != null ? `・差 ${fmt(x.b, gap)}` : '')
+      : mine != null ? `${rk >= 0 ? `你第 ${rk + 1} 名` : `你 ${fmt(x.b, mine)}`}・差擂主 ${top.name} ${fmt(x.b, gap)}`
+      : `擂主 ${top.name} ${fmt(x.b, top.score)}・你這週還沒玩`;
+    rows.push({ ...x, k: lost ? 'lost' : mine != null ? 'close' : 'other', s, top });
+  }
+  return rows.sort((a, b) => ORDER_K[a.k] - ORDER_K[b.k]);
+}
+function leftText(ms) {
+  const h = Math.floor(ms / 36e5), d = Math.floor(h / 24);
+  return ms < 864e5 ? `⏰ 最後 ${Math.max(1, h)} 小時` : `剩 ${d} 天 ${h % 24} 小時`;
+}
+function paintWeekCard(rows) {
+  const left = weekEnd() - Date.now(), btn = $('wk-btn');
+  btn.classList.toggle('urgent', left < 864e5);
+  $('wk-s').textContent = leftText(left);
+  if (!rows) return;
+  const mine = rows.filter(r => r.k === 'mine').length, empty = rows.filter(r => r.k === 'empty').length, lost = rows.filter(r => r.k === 'lost').length;
+  $('wk-v').innerHTML = mine ? `擂主 ${mine}<small>款</small>` : '<small style="font-size:.95rem;margin:0">去搶擂主</small>';
+  const flag = $('wk-flag');
+  flag.hidden = !lost && !empty; flag.classList.toggle('bad', !!lost);
+  flag.textContent = lost ? `擂主被搶走 ${lost} 款` : `${empty} 款空擂台`;
+  $('wk-dot').hidden = !lost;
+}
+function paintArena() {
+  if (!WK.data) return;
+  const rows = arenaRows(), mineRows = rows.filter(r => r.k === 'mine');
+  saveSeen([...new Set([...readSeen(), ...mineRows.map(r => r.b)])]);   // 新拿到的擂主記下來（被搶走的等看過頁面才清掉）
+  paintWeekCard(rows);
+  if (!WK.open) return;
+  // 兩格小卡
+  const m = P.me(), pop = WK.data.pop;
+  const rk = pop && m ? pop.findIndex(r => r.uid === m.uid) : -1;
+  if (!m?.p.name) { $('wk-pop').textContent = '還沒上榜'; $('wk-pop-s').textContent = '取個名字才會上榜'; }
+  else if (rk >= 0) {
+    $('wk-pop').textContent = `第 ${rk + 1} 名`;
+    $('wk-pop-s').textContent = rk < 3 ? '前 3 名，保持住！' : `再 ${(pop[2].score - pop[rk].score + 1).toLocaleString()} 券進前 3`;
+  } else { $('wk-pop').textContent = '還沒進前 20'; $('wk-pop-s').textContent = `本週 ${(m.p.weekXp.xp || 0).toLocaleString()} 券`; }
+  $('wk-mine').textContent = `${mineRows.length} 款`;
+  $('wk-mine-s').textContent = mineRows.map(r => r.title.replace('夜市', '')).join('、') || '玩一局空擂台就有了';
+  // 篩選＋擂台清單
+  const groups = { all: rows, empty: rows.filter(r => r.k === 'empty'), fight: rows.filter(r => r.k === 'lost' || r.k === 'close'), mine: mineRows };
+  const f = $('wk-filter'); f.innerHTML = '';
+  for (const [k, label] of [['all', '全部'], ['empty', '空擂台'], ['fight', '挑戰中'], ['mine', '我是擂主']]) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.setAttribute('aria-pressed', String(WK.filter === k));
+    b.innerHTML = `${label}<b>${groups[k].length}</b>`; b.onclick = () => { WK.filter = k; paintArena(); };
+    f.append(b);
+  }
+  const ul = $('wk-arena'); ul.innerHTML = '';
+  for (const r of groups[WK.filter]) {
+    const li = document.createElement('li');
+    li.innerHTML = '<img class="ar-ic" alt="" loading="lazy"><span class="ar-t"><b></b><span></span></span><a class="ar-go"></a>';
+    li.querySelector('img').src = r.img;
+    const b = li.querySelector('b'); b.textContent = r.title;
+    if (LABEL_K[r.k]) { const t = document.createElement('span'); t.className = 'tag ' + r.k; t.textContent = LABEL_K[r.k]; b.append(t); }
+    li.querySelector('.ar-t > span').textContent = r.s;
+    const go = li.querySelector('.ar-go'); go.href = '#' + r.id;
+    if (r.id === 'mines') go.onclick = () => local.set('mines.lv', JSON.stringify(r.b.slice(6)));   // 直接開對應難度
+    go.textContent = r.k === 'mine' ? '守擂' : r.k === 'lost' ? '搶回來 →' : '去搶 →';
+    go.classList.toggle('hold', r.k === 'mine');
+    ul.append(li);
+  }
+  $('wk-note').hidden = groups[WK.filter].length > 0;
+  $('wk-note').textContent = Object.values(WK.data.boards).every(v => v == null) ? '擂台暫時連不上，稍後再試。' : '這一類目前沒有擂台。';
+  // 人氣王前 3（自己不在前 3 就多列一行）
+  const pl = $('wk-poplist'); pl.innerHTML = '';
+  const show = (pop || []).slice(0, 3).map((r, i) => [r, i]);
+  if (rk >= 3) show.push([pop[rk], rk]);
+  for (const [r, i] of show) {
+    const li = document.createElement('li'); if (m && r.uid === m.uid) li.className = 'me';
+    const no = document.createElement('span'); no.className = 'no'; no.textContent = i + 1;
+    const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = fmt('pop', r.score);
+    li.append(no, nameCell(r), sc); pl.append(li);
+  }
+  $('wk-popnote').hidden = show.length > 0;
+  $('wk-popnote').textContent = pop ? '這週還沒有人賺夜市券，做個每日任務就上榜！' : '人氣王榜暫時連不上。';
+  // 上週冠軍牆
+  const wall = $('wk-wall'), st = WK.data.settle; wall.innerHTML = '';
+  $('wk-lastweek').textContent = WK.data.settleWeek;
+  const items = [];
+  if (st?.pop?.[0]) items.push(['🏮 人氣王', `${st.pop[0].name} ${fmt('pop', st.pop[0].xp)}`]);
+  const titles = Object.fromEntries(arenaBoards().map(x => [x.b, x.title]));
+  for (const [b, c] of Object.entries(st?.champs || {})) items.push([titles[b] || b, `${c.name} ${fmt(b, c.score)}`]);
+  for (const [t, v] of items) { const d = document.createElement('div'), h = document.createElement('b'); h.textContent = t; d.append(h, v); wall.append(d); }
+  if (!items.length) { const p = document.createElement('p'); p.className = 'wk-empty'; p.textContent = '上週沒有冠軍紀錄，這週就從你開始！'; wall.append(p); }
+}
+function tickWeek() {
+  const left = Math.max(0, weekEnd() - Date.now()), s = Math.floor(left / 1000);
+  const d = Math.floor(s / 86400), p = n => String(n).padStart(2, '0');
+  $('wk-cd').textContent = (d ? d + ' 天 ' : '') + `${p(Math.floor(s % 86400 / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`;
+  $('wk-cd').classList.toggle('urgent', left < 864e5);
+  if (left === 0) { WK.at = 0; loadArena(); }                     // 換週了：重讀
+}
+let wkTimer = 0;
+function syncWeekPage() {
+  const want = location.hash === '#week';
+  if (want === WK.open) return;
+  WK.open = want; WK.page.hidden = !want;
+  if (want) {
+    document.body.classList.add('ranking'); $('lobby').inert = true;
+    $('wk-week').textContent = `${weekKey()}・下週一 00:00 結算`;
+    tickWeek(); clearInterval(wkTimer); wkTimer = setInterval(tickWeek, 1000);
+    loadArena().then(() => saveSeen(arenaRows().filter(r => r.k === 'mine').map(r => r.b)));   // 看過了，被搶走的提醒就清掉
+  } else {
+    clearInterval(wkTimer);
+    if (!rpOpen) document.body.classList.remove('ranking');
+    $('lobby').inert = !$('player').hidden || rpOpen;
+    paintWeekCard(WK.data ? arenaRows() : null);
+  }
+}
+function openWeekRank() {
+  local.set('arcade.rank.scope', 'week');
+  location.hash = '#rank/' + (local.get('arcade.rank') || 'pop');
+}
+$('wk-btn').addEventListener('click', openWeekRank);
+$('wk-back').addEventListener('click', () => { location.hash = ''; });
+$('wk-full').addEventListener('click', () => {                     // 完整週榜：排行榜頁的本週模式
+  local.set('arcade.rank.scope', 'week');
+  const rows = WK.data ? arenaRows() : [], last = local.get('arcade.rank');
+  const r = rows.find(x => x.k === 'lost' || x.k === 'close') || rows.find(x => x.k === 'mine' || x.k === 'other');
+  location.hash = '#rank/' + (r ? r.b : last && last !== 'pop' ? last : '');
+});
+addEventListener('hashchange', syncWeekPage);
+addEventListener('keydown', e => { if (e.key === 'Escape' && WK.open && $('name-dialog').hidden) location.hash = ''; });
+setInterval(() => { if (!WK.open) paintWeekCard(WK.data ? arenaRows() : null); }, 60e3);   // 只更新剩餘時間，不重讀
+addEventListener('hashchange', () => { if (!location.hash || location.hash === '#') loadArena(); });   // 回大廳時（有 1 分鐘快取）
+paintWeekCard(null);
+syncWeekPage();
 
 syncRankPage();
 loadTops();

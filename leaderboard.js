@@ -31,14 +31,49 @@ async function firestore() {
     import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js'),
     import('https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js')
   ]);
-  fb = { F, db: F.getFirestore(initializeApp(firebaseConfig)) };
+  const app = initializeApp(firebaseConfig);
+  fb = { F, app, db: F.getFirestore(app) };
   return fb;
+}
+
+/* ---------- 身分：Firebase 匿名登入，第一次開大廳時在背景建立 uid（存在瀏覽器裡，之後都同一個） ---------- */
+let authP = null;
+export function authUid() {
+  if (isMock) return Promise.resolve('local-' + deviceId());
+  if (!authP) authP = (async () => {
+    const { app } = await firestore();
+    const A = await import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js');
+    const auth = A.getAuth(app);
+    await auth.authStateReady();                               // 等瀏覽器裡存的登入狀態讀出來
+    if (!auth.currentUser) await A.signInAnonymously(auth);
+    return auth.currentUser.uid;
+  })().catch(e => { authP = null; throw e; });
+  return authP;
+}
+let myUid = null;
+authUid().then(u => { myUid = u; }).catch(() => {});
+
+/* ---------- 日期與週代號：一律用台灣時間，週一 00:00 換週（ISO 週，例：2026-W47） ---------- */
+export const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+export function weekKey(t = Date.now()) {
+  const d = new Date(dayKey(t) + 'T00:00:00Z');               // 台灣的日曆日期，當成 UTC 來算
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7 + 3); // 移到這週的星期四
+  const y = d.getUTCFullYear();                               // 星期四在哪一年，這週就算哪一年
+  const w = Math.floor((d - Date.UTC(y, 0, 1)) / 864e5 / 7) + 1;
+  return `${y}-W${String(w).padStart(2, '0')}`;
 }
 
 /* ---------- 本機假資料 ---------- */
 const mock = {
   read() { try { return JSON.parse(localStorage.getItem('arcade.mockboard')) || {}; } catch (e) { return {}; } },
   write(d) { try { localStorage.setItem('arcade.mockboard', JSON.stringify(d)); } catch (e) {} }
+};
+// 週榜／玩家資料的假資料：用 Firestore 路徑當 key 存成一包
+const mdb = {
+  all() { try { return JSON.parse(localStorage.getItem('arcade.mockdb')) || {}; } catch (e) { return {}; } },
+  get(path) { return this.all()[path] ?? null; },
+  set(path, v) { const d = this.all(); d[path] = v; try { localStorage.setItem('arcade.mockdb', JSON.stringify(d)); } catch (e) {} },
+  list(col) { return Object.entries(this.all()).filter(([k]) => k.startsWith(col + '/') && !k.slice(col.length + 1).includes('/')).map(([k, v]) => ({ id: k.slice(col.length + 1), ...v })); }
 };
 
 // 只有破自己紀錄才寫入；回傳 { improved, best }
@@ -71,7 +106,7 @@ function deviceId() {
   } catch (e) { return 'unknown'; }
 }
 export async function logPlay(game, name, score) {
-  const row = { game, score, name: name || null, device: deviceId() };
+  const row = { game, score, name: name || null, device: deviceId(), uid: myUid };
   try {
     if (isMock) {
       let list = [];
@@ -137,4 +172,72 @@ export async function getBoard(game, n = 20) {
   const q = F.query(F.collection(db, 'leaderboards', game, 'entries'),
                     F.orderBy('score', isAsc(game) ? 'asc' : 'desc'), F.limit(n));
   return (await F.getDocs(q)).docs.map(d => ({ name: d.data().name, score: d.data().score }));
+}
+
+
+/* ========== 夜市攤主之路：玩家資料、每款週榜、人氣王總榜、週結算 ========== */
+const sortRows = (game, rows) => rows.sort((a, b) => (isAsc(game) ? a.score - b.score : b.score - a.score));
+
+// players/{uid}：公開可讀，只有本人能寫；updatedAt 由伺服器填（規則用它限制 3 秒內不能連寫）
+export async function loadPlayer(uid) {
+  if (isMock) return mdb.get('players/' + uid);
+  const { F, db } = await firestore();
+  const snap = await F.getDoc(F.doc(db, 'players', uid));
+  return snap.exists() ? snap.data() : null;
+}
+export async function savePlayer(uid, data) {
+  const { updatedAt, createdAt, ...rest } = data;
+  if (isMock) { mdb.set('players/' + uid, { ...rest, createdAt: createdAt || Date.now(), updatedAt: Date.now() }); return; }
+  const { F, db } = await firestore();
+  await F.setDoc(F.doc(db, 'players', uid), { ...rest, createdAt: createdAt || F.serverTimestamp(), updatedAt: F.serverTimestamp() });
+}
+
+// 每款週榜：leaderboards/{board}@{週}/entries/{uid}，entry = { name, score, lv, badge, crown }
+export async function submitWeekly(board, uid, entry, week = weekKey()) {
+  const id = `${board}@${week}`;
+  if (isMock) { mdb.set(`leaderboards/${id}/entries/${uid}`, { ...entry, updatedAt: Date.now() }); return; }
+  const { F, db } = await firestore();
+  await F.setDoc(F.doc(db, 'leaderboards', id, 'entries', uid), { ...entry, updatedAt: F.serverTimestamp() });
+}
+export async function getWeekBoard(board, n = 20, week = weekKey()) {
+  const id = `${board}@${week}`;
+  if (isMock) return sortRows(board, mdb.list(`leaderboards/${id}/entries`).map(({ id: uid, ...x }) => ({ uid, ...x }))).slice(0, n);
+  const { F, db } = await firestore();
+  const q = F.query(F.collection(db, 'leaderboards', id, 'entries'), F.orderBy('score', isAsc(board) ? 'asc' : 'desc'), F.limit(n));
+  return (await F.getDocs(q)).docs.map(d => ({ uid: d.id, ...d.data() }));
+}
+
+// 人氣王總榜：weekly/{週}/players/{uid}，比本週夜市券；entry = { name, xp, lv, badge, crown }
+export async function setPop(uid, entry, week = weekKey()) {
+  if (isMock) { mdb.set(`weekly/${week}/players/${uid}`, { ...entry, updatedAt: Date.now() }); return; }
+  const { F, db } = await firestore();
+  await F.setDoc(F.doc(db, 'weekly', week, 'players', uid), { ...entry, updatedAt: F.serverTimestamp() });
+}
+export async function getPopBoard(n = 20, week = weekKey()) {
+  if (isMock) return mdb.list(`weekly/${week}/players`).map(({ id: uid, ...x }) => ({ uid, ...x, score: x.xp })).sort((a, b) => b.score - a.score).slice(0, n);
+  const { F, db } = await firestore();
+  const q = F.query(F.collection(db, 'weekly', week, 'players'), F.orderBy('xp', 'desc'), F.limit(n));
+  return (await F.getDocs(q)).docs.map(d => ({ uid: d.id, ...d.data(), score: d.data().xp }));
+}
+
+// 週結算：weekly/{週} = { champs: { board: { uid, name, score } }, pop: [{ uid, name, xp }] }
+// 沒有伺服器排程，新的一週第一個開大廳的人算好寫進去；規則只允許建立一次，已經有人寫過就讀現成的
+export async function getSettle(week) {
+  if (isMock) return mdb.get('weekly/' + week);
+  const { F, db } = await firestore();
+  const snap = await F.getDoc(F.doc(db, 'weekly', week));
+  return snap.exists() ? snap.data() : null;
+}
+export async function createSettle(week, boards) {
+  const champs = {};
+  await Promise.all(boards.map(async b => {
+    const [top] = await getWeekBoard(b, 1, week);
+    if (top) champs[b] = { uid: top.uid, name: top.name, score: top.score };
+  }));
+  const pop = (await getPopBoard(3, week)).map(r => ({ uid: r.uid, name: r.name, xp: r.xp }));
+  const data = { champs, pop };
+  if (isMock) { if (!mdb.get('weekly/' + week)) mdb.set('weekly/' + week, { ...data, at: Date.now() }); return mdb.get('weekly/' + week); }
+  const { F, db } = await firestore();
+  try { await F.setDoc(F.doc(db, 'weekly', week), { ...data, at: F.serverTimestamp() }); return data; }
+  catch (e) { return getSettle(week); }                        // 被別人搶先建立了（規則擋下更新）→ 讀他的
 }
