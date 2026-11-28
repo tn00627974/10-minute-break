@@ -66,7 +66,7 @@ body.playing{overflow:hidden}
 
 .tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .chips{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
-.chip{appearance:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font:700 .9rem var(--body);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip{appearance:none;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font:700 .9rem var(--body);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
 .chip b{font-family:var(--num);font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--card)}
 .chip[aria-pressed="true"] b{color:var(--sign)}
@@ -123,8 +123,8 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .rank-head h3{flex:1;min-width:0;margin:0;font-family:var(--display);font-weight:900;font-size:1rem;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rank-close{appearance:none;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--sign-ink);background:transparent;color:var(--sign-ink);font-size:1rem;cursor:pointer;display:grid;place-items:center;padding:0}
 .rank-tabs{display:flex;gap:6px;padding:10px 12px 0}
-.rank-tabs button{appearance:none;flex:1;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 0;font:700 .8rem var(--body);cursor:pointer}
-.rank-tabs button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.rank-tabs button,.rank-tabs a{appearance:none;flex:1;border:1.5px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 0;font:700 .8rem var(--body);cursor:pointer;text-align:center;text-decoration:none}
+.rank-tabs button[aria-pressed="true"],.rank-tabs a[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--card)}
 .rank-list{list-style:none;margin:0;padding:6px 8px 10px;overflow-y:auto}
 .rank-list li{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;align-items:baseline;gap:8px;padding:7px 8px;border-radius:8px;font-size:.9rem}
 .rank-list li:nth-child(odd){background:color-mix(in srgb,var(--line) 30%,transparent)}
@@ -163,6 +163,8 @@ body.ranking{overflow:hidden}
 .rp-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;padding:14px 16px 4px}
 .rp-head h3{margin:0;font-family:var(--display);font-weight:900;font-size:1.15rem;white-space:nowrap}
 .rp-head small{font-family:var(--num);font-size:.78rem;color:var(--muted)}
+.rp-play{margin-left:auto;padding:4px 12px;border-radius:999px;background:var(--accent);color:#fff;font:700 .8rem var(--body);text-decoration:none;white-space:nowrap}
+.rp-play:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .rp-card .rank-tabs{padding:8px 12px 0}
 @media (min-width:640px){.rp-tabs{flex-wrap:wrap;overflow:visible}.rp-cat{flex-basis:100%;margin:6px 0 0}.rp-cat:first-child{margin-top:0}}
 .random.alt{background:var(--card);color:var(--ink);border:3px solid var(--ink);font-weight:900}
@@ -439,7 +441,7 @@ body.ranking{overflow:hidden}
   <div class="rp-body">
     <nav class="rp-tabs" id="rp-tabs" aria-label="選擇遊戲"></nav>
     <div class="rp-card">
-      <div class="rp-head"><h3 id="rp-title"></h3><small id="rp-sub"></small></div>
+      <div class="rp-head"><h3 id="rp-title"></h3><a class="rp-play" id="rp-play" href="#">▶ 去玩這款</a><small id="rp-sub"></small></div>
       <div class="rank-tabs" id="rp-scope"></div>
       <div class="rank-tabs" id="rp-levels" hidden></div>
       <ol class="rank-list" id="rp-list"></ol>
@@ -991,7 +993,7 @@ function openAll() {
   const cache = readTops(), now = Date.now();
   Promise.all(rows.map(async r => {
     const el = document.createElement('a');
-    el.className = 'all-row'; el.href = '#rank/' + r.g; el.dataset.cat = r.cat;
+    el.className = 'all-row'; el.href = '#rank/' + r.g + '/all'; el.dataset.cat = r.cat;   // 歷史排行彈窗 → 該款歷史榜
     el.innerHTML = '<span class="all-tag"></span><span class="all-name"><span></span><small>載入中…</small></span><span class="all-score none">—</span>';
     el.querySelector('.all-tag').textContent = r.cat;
     el.querySelector('.all-name span').textContent = r.title;
@@ -1058,31 +1060,48 @@ newsDialog.addEventListener('click', e => { if (e.target === newsDialog || e.tar
 addEventListener('keydown', e => { if (e.key === 'Escape' && !newsDialog.hidden) closeNews(); });
 getNews(1).then(([v]) => { if (v && v.version !== local.get('arcade.news.seen')) $('news-dot').hidden = false; }).catch(() => {});
 
-/* ---------- 排行榜頁：#rank/<遊戲 id 或 mines-easy|mid|hard>，上面用遊戲當標籤 ---------- */
+/* ---------- 排行榜頁：每個榜都有自己的網址，可以直接分享 ----------
+   #rank/<遊戲id>       該款本週排行（預設）
+   #rank/<遊戲id>/all   該款歷史排行
+   #rank/pop            本週人氣王
+   踩地雷分三個難度：#rank/mines-easy、#rank/mines-mid、#rank/mines-hard（後面一樣可以加 /all） */
 const rp = { page: $('rankpage'), tabs: $('rp-tabs'), levels: $('rp-levels'), scope: $('rp-scope'), title: $('rp-title'), sub: $('rp-sub'),
   ui: { list: $('rp-list'), note: $('rp-note'), me: $('rp-me'), g: null } };
 const RP_N = 50;
 let rpOpen = false;
 const minesLevel = () => { const v = local.get('arcade.rank.mines'); return MINES.some(([b]) => b === v) ? v : 'mines-easy'; };
-function rpGo(board) { history.replaceState(null, '', '#rank/' + board); syncRankPage(); }   // 切標籤不新增瀏覽紀錄，「上一頁」一次就回大廳
+const rankHash = (board, scope) => '#rank/' + board + (board !== 'pop' && scope === 'all' ? '/all' : '');
+let rpScope = 'week';
+function rpGo(board, scope = rpScope) { history.replaceState(null, '', rankHash(board, scope)); syncRankPage(); }   // 切標籤不新增瀏覽紀錄，「上一頁」一次就回大廳
+function rpLink(text, board, scope, cls) {                        // 真的 <a> 連結：可以右鍵複製、長按分享、開新分頁
+  const a = document.createElement('a');
+  a.className = cls || ''; a.textContent = text; a.dataset.board = board; a.href = rankHash(board, scope);
+  a.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;   // Ctrl/中鍵點擊照瀏覽器預設開新分頁
+    e.preventDefault(); rpGo(a.dataset.board, scope ?? rpScope);
+  });
+  return a;
+}
 function buildRankTabs() {
   rp.tabs.innerHTML = '';
   const cat = document.createElement('span'); cat.className = 'rp-cat'; cat.textContent = '總榜'; rp.tabs.append(cat);
-  const pop = document.createElement('button');
-  pop.type = 'button'; pop.className = 'chip'; pop.dataset.id = 'pop'; pop.textContent = '🏮 本週人氣王'; pop.onclick = () => rpGo('pop');
-  rp.tabs.append(pop);
+  const pop = rpLink('🏮 本週人氣王', 'pop', 'week', 'chip'); pop.dataset.id = 'pop'; rp.tabs.append(pop);
   document.querySelectorAll('.shelf').forEach(sh => {
     const cat = document.createElement('span'); cat.className = 'rp-cat'; cat.textContent = sh.dataset.cat; rp.tabs.append(cat);
-    sh.querySelectorAll('.card').forEach(a => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'chip'; b.dataset.id = a.dataset.id; b.textContent = a.querySelector('.name').textContent;
-      b.onclick = () => rpGo(a.dataset.id === 'mines' ? minesLevel() : a.dataset.id);
-      rp.tabs.append(b);
+    sh.querySelectorAll('.card').forEach(c => {
+      const id = c.dataset.id, a = rpLink(c.querySelector('.name').textContent, id === 'mines' ? minesLevel() : id, null, 'chip');
+      a.dataset.id = id; rp.tabs.append(a);
     });
   });
 }
+function rpScopeTabs(board) {                                     // 本週／歷史也是連結
+  rp.scope.innerHTML = '';
+  for (const [k, label] of [['week', `本週 ${weekKey().slice(5)}`], ['all', '歷史']]) {
+    const a = rpLink(label, board, k); a.setAttribute('aria-pressed', String(rpScope === k)); rp.scope.append(a);
+  }
+}
 function syncRankPage() {
-  const m = decodeURIComponent(location.hash).match(/^#rank(?:\/(.*))?$/);
+  const m = decodeURIComponent(location.hash).match(/^#rank(?:\/([^/]*))?(?:\/(all|week))?\/?$/);
   if (!m) {
     if (rpOpen) { rpOpen = false; rp.page.hidden = true; if (location.hash !== '#week') document.body.classList.remove('ranking'); $('lobby').inert = !$('player').hidden || location.hash === '#week'; }
     return;
@@ -1092,23 +1111,32 @@ function syncRankPage() {
     if (!rp.tabs.children.length) buildRankTabs();
   }
   const cards = [...document.querySelectorAll('.card')];
+  rpScope = m[2] === 'all' ? 'all' : 'week';                       // 網址決定本週或歷史；沒寫就是本週
+  local.set('arcade.rank.scope', rpScope);
   if ((m[1] || (!m[1] && local.get('arcade.rank'))) === 'pop') {    // 人氣王總榜：只有本週
     local.set('arcade.rank', 'pop');
     if (location.hash !== '#rank/pop') history.replaceState(null, '', '#rank/pop');
     rp.tabs.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === 'pop')));
-    rp.levels.hidden = true; rp.scope.hidden = true;
+    rp.levels.hidden = true; rp.scope.hidden = true; $('rp-play').hidden = true;
     rp.title.textContent = '本週人氣王'; rp.sub.textContent = `總榜 · ${weekKey()} · 比本週夜市券 · ${leftText(weekEnd() - Date.now())}`;
     $('rp-h').textContent = '本週排行';
     showBoard('pop', rp.ui, RP_N);
     return;
   }
-  rp.scope.hidden = false; scopeTabs(rp.scope, syncRankPage);
+  rp.scope.hidden = false;
   let board = m[1] || local.get('arcade.rank') || '', gid = board.startsWith('mines-') ? 'mines' : board;
   if (!cards.some(c => c.dataset.id === gid)) gid = cards[0].dataset.id;            // 網址亂打就退回第一款
   if (gid === 'mines') { if (!MINES.some(([b]) => b === board)) board = minesLevel(); local.set('arcade.rank.mines', board); }
   else board = gid;
   local.set('arcade.rank', board);
-  if (location.hash !== '#rank/' + board) history.replaceState(null, '', '#rank/' + board);
+  if (location.hash !== rankHash(board, rpScope)) history.replaceState(null, '', rankHash(board, rpScope));
+  rpScopeTabs(board);
+  const play = $('rp-play'); play.hidden = false; play.href = '#' + gid;
+  play.onclick = () => { if (gid === 'mines') local.set('mines.lv', JSON.stringify(board.slice(6))); };   // 直接開對應難度
+  rp.tabs.querySelectorAll('a.chip').forEach(a => {                // 標籤連結帶著目前的本週／歷史
+    const b = a.dataset.id === 'mines' ? (gid === 'mines' ? board : minesLevel()) : a.dataset.board;
+    a.href = rankHash(b, b === 'pop' ? 'week' : rpScope); a.dataset.board = b;
+  });
 
   const card = cards.find(c => c.dataset.id === gid), title = card.querySelector('.name').textContent;
   rp.tabs.querySelectorAll('.chip').forEach(b => {
@@ -1119,8 +1147,7 @@ function syncRankPage() {
   if (gid === 'mines') {
     rp.levels.innerHTML = '';
     for (const [b, label] of MINES) {
-      const x = document.createElement('button');
-      x.type = 'button'; x.textContent = label; x.setAttribute('aria-pressed', String(b === board)); x.onclick = () => rpGo(b);
+      const x = rpLink(label, b, null); x.href = rankHash(b, rpScope); x.setAttribute('aria-pressed', String(b === board));
       rp.levels.append(x);
     }
   }
@@ -1136,7 +1163,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && rpOpen && $('all-di
 document.addEventListener('click', e => {                         // 大廳卡片上的「第一名」→ 該款排行榜頁
   const t = e.target.closest('.card .top'); if (!t) return;
   e.preventDefault(); e.stopPropagation();
-  location.hash = '#rank/' + boardOf(t.closest('.card').dataset.id);
+  location.hash = '#rank/' + boardOf(t.closest('.card').dataset.id) + '/all';   // 卡片上顯示的是歷史第一名
 }, true);
 
 /* ---------- 最新動態：監看每個榜的第一名，有人刷新就插到最上面 ---------- */
@@ -1156,7 +1183,7 @@ function renderFeed() {
   for (const it of feed) {
     const li = document.createElement('li'), a = document.createElement('a');
     li.className = (it.fresh ? 'fresh ' : '') + (it.name === me ? 'me' : '');
-    a.href = '#rank/' + it.b;
+    a.href = '#rank/' + it.b + '/all';                                // 最新動態是歷史第一名的紀錄
     a.innerHTML = '<time></time><span class="fd-text"><span class="fd-new">新</span><b></b><span class="v"></span><span class="g"></span>第一名<span class="beat"></span></span><span class="fd-score"></span>';
     const q = s => a.querySelector(s);                              // 玩家名字一律用 textContent 放
     q('time').textContent = rel(it.at);
