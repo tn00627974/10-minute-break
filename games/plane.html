@@ -101,13 +101,20 @@ setMute(muted);
 muteBtn.addEventListener('click', () => { setMute(!muted); muteBtn.blur(); if (!muted) tone(660); });
 
 const W = 400, PW = 44, GRAV = 1350, FLAP = -390, SPACING = 230, LINE = 28;
-let H = 640, S = 1, DPR = 1;
+// 遊戲區的高度固定在 HMIN～HMAX（邏輯單位）之間：
+// 以前高度直接跟著視窗，把視窗壓扁後上下空間只剩一點點，鉛筆開口幾乎都在同一個高度，可以一路平飛。
+// 現在視窗太扁就整頁縮小、兩側留桌面，鉛筆的高低變化至少跟 HMIN 高的紙一樣大；直式手機照舊用滿整個高度。
+const HMIN = 580, DESK = getComputedStyle(document.documentElement).getPropertyValue('--desk').trim() || '#3a3d44';
+let H = 640, S = 1, DPR = 1, OX = 0, OY = 0, VW = W, VH = 640;
 function fit() {
   const r = stage.getBoundingClientRect();
   if (!r.width || !r.height) return;
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(r.width * DPR); cv.height = Math.round(r.height * DPR);
-  S = r.width / W; H = r.height / S;
+  S = Math.min(r.width / W, r.height / HMIN);                   // 寬度不夠或高度不夠，取比較小的縮放
+  VW = r.width / S; VH = r.height / S;                           // 畫布實際能顯示的邏輯範圍
+  H = VH;
+  OX = (VW - W) / 2; OY = 0;                                      // 紙張左右置中，兩側多出來的地方是桌面
 }
 fit();
 if ('ResizeObserver' in window) new ResizeObserver(fit).observe(stage); else addEventListener('resize', fit);
@@ -127,8 +134,12 @@ function reset() {
   scoreEl.textContent = '0';
 }
 function spawnPencil(x) {
-  const g = gap(), m = 54;
-  const cy = m + g / 2 + Math.random() * Math.max(10, H - 2 * m - g);
+  const g = gap(), m = 54, lo = m + g / 2, range = Math.max(10, H - 2 * m - g);
+  const prev = pencils[pencils.length - 1];
+  const minD = Math.min(90, range * .3), maxD = Math.min(range, 300);   // 跟上一組至少差 minD、最多差 maxD（太遠會飛不到）
+  let cy = lo + Math.random() * range;
+  for (let i = 0; prev && i < 8 && Math.abs(cy - prev.cy) < minD; i++) cy = lo + Math.random() * range;
+  if (prev && Math.abs(cy - prev.cy) > maxD) cy = prev.cy + Math.sign(cy - prev.cy) * maxD;
   pencils.push({ x, cy, g, passed: false, c: PENCILS[Math.floor(Math.random() * PENCILS.length)] });
 }
 for (let i = 0; i < 9; i++) doodles.push({ x: i * 120 + Math.random() * 60, y: 60 + Math.random() * 500, k: DOODLES[i % DOODLES.length], s: .8 + Math.random() * .5 });
@@ -260,6 +271,9 @@ function drawPlane() {
 }
 function draw(t) {
   ctx.setTransform(DPR * S, 0, 0, DPR * S, 0, 0);
+  if (OX > .5 || OY > .5) { ctx.fillStyle = DESK; ctx.fillRect(0, 0, VW, VH); }
+  ctx.translate(OX, OY);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();   // 只畫在紙上
   drawPaper();
   for (const d of doodles) drawDoodle(d);
   if (trail.length > 1) {
@@ -275,6 +289,7 @@ function draw(t) {
     ctx.strokeStyle = 'rgba(208,70,79,.8)'; ctx.lineWidth = 2;
     for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + t; ctx.beginPath(); ctx.moveTo(plane.x + Math.cos(a) * 16, plane.y + Math.sin(a) * 16); ctx.lineTo(plane.x + Math.cos(a) * 26, plane.y + Math.sin(a) * 26); ctx.stroke(); }
   }
+  ctx.restore();
 }
 
 let lastT = performance.now();
