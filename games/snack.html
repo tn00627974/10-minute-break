@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0;font:14px/1.5 system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>夜市小吃合成</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&family=Fredoka:wght@500;600&display=swap">
+<style>
+/* 版面：夜市打烊前的木頭攤位，上方紅白遮雨棚與燈泡串，小吃從棚子下丟進攤位裡堆疊合成 */
+:root{
+  --night:#1d1a2e;
+  --night2:#2a2442;
+  --wood:#b97a45;
+  --wood-dark:#8a5530;
+  --awning:#e0483e;
+  --cream:#fff4dc;
+  --text:#fdf6e8;
+  --muted:#b9b2cc;
+  --accent:#ffcf4a;
+  --round:"Chiron GoRound TC","Noto Sans TC",system-ui,sans-serif;
+  --num:"Fredoka","Chiron GoRound TC",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html{height:100%;box-sizing:border-box;background:var(--night)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  height:100%;margin:0;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding-block:10px 14px;
+  padding-left:max(14px,env(safe-area-inset-left,0px));
+  padding-right:max(14px,env(safe-area-inset-right,0px));
+  background:radial-gradient(120% 70% at 50% 0%,var(--night2),var(--night) 70%);
+  color:var(--text);font-family:var(--round);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;
+}
+.hud{width:100%;max-width:520px;display:flex;align-items:center;gap:12px}
+.brand{flex:1;min-width:0;font-weight:900;font-size:1.15rem;letter-spacing:.04em;white-space:nowrap}
+.best{font-size:.92rem;color:var(--muted);white-space:nowrap}
+.best b{color:var(--text);font:600 1.15rem var(--num)}
+.icon-btn{width:34px;height:34px;border-radius:10px;border:1px solid #4b4466;background:transparent;color:var(--text);cursor:pointer;font-size:.9rem;display:grid;place-items:center;padding:0}
+.icon-btn.off{color:var(--muted);text-decoration:line-through}
+.stage{position:relative;flex:1;min-height:0;width:100%;max-width:520px;border-radius:14px;overflow:hidden;touch-action:none;cursor:crosshair}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.overlay{position:absolute;left:50%;top:50%;width:min(340px,calc(100% - 36px));transform:translate(-50%,-50%) rotate(-1deg);z-index:5;padding:20px 20px 16px;border-radius:14px;background:var(--cream);color:#4a2f1a;box-shadow:0 14px 34px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:10px}
+.overlay h1{margin:0;font-weight:900;font-size:1.55rem}
+.overlay p{margin:0;font-size:.98rem;line-height:1.7}
+.overlay .big{font:600 2.4rem/1 var(--num);color:#c2410c}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{appearance:none;border:0;border-radius:999px;background:var(--awning);color:#fff;font:900 1.05rem var(--round);padding:10px 24px;cursor:pointer;box-shadow:0 4px 0 #a82d25}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #a82d25}
+.keys{font-size:.82rem;color:#8a6a4c}
+.rec{color:#c2410c;font-weight:900}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">夜市小吃合成</div>
+  <div class="best">最高 <b id="best">0</b> 分</div>
+  <button class="icon-btn" id="mute" aria-label="音效" aria-pressed="true">♪</button>
+</header>
+<main class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <section class="overlay" id="overlay">
+    <h1 id="ov-title">夜市小吃合成</h1>
+    <p id="ov-text">左右移動瞄準，放手把小吃丟進攤位。兩個一樣的碰在一起，就會合成更大的小吃！攤位堆到紅線就收攤。</p>
+    <div class="row"><button class="btn" id="ov-btn">開攤</button><span class="keys" id="ov-keys">拖曳／滑鼠・← → 空白鍵</span></div>
+  </section>
+</main>
+
+<script>
+(() => {
+const GAME = 'snack';
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
+const bestEl = $('best'), muteBtn = $('mute');
+const ov = $('overlay'), ovTitle = $('ov-title'), ovText = $('ov-text'), ovBtn = $('ov-btn');
+
+/* ---------- 音效 ---------- */
+let actx = null, muted = !!store.get('snack.muted', false);
+function tone(f, d = .08, type = 'triangle', v = .05, slide = 0) {
+  if (muted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+function setMute(m) { muted = m; muteBtn.setAttribute('aria-pressed', String(!m)); muteBtn.classList.toggle('off', m); store.set('snack.muted', m); }
+setMute(muted);
+muteBtn.addEventListener('click', () => { setMute(!muted); muteBtn.blur(); if (!muted) tone(660); });
+
+/* ---------- 數值（[PLACEHOLDER] 試玩後再調） ---------- */
+const W = 400, H = 640;                  // 邏輯畫布，等比例縮放、不跟著視窗變形（壓扁視窗不會變簡單）
+const L = 18, R = W - 18, FLOOR = 596;   // 攤位內牆與檯面
+const HAND_Y = 74, DANGER = 118;         // 手上小吃的高度、警戒線
+const G = 1800, SUB = 8, REST = .15, WALL_REST = .2;
+const DROP_CD = .45, DANGER_T = 2, CHAIN_T = .6, MAX_BALLS = 80;
+const FOODS = [                          // 階級：名稱、半徑、合成得分
+  { n: '珍珠', r: 14, s: 0 },  { n: '魚丸', r: 19, s: 1 },   { n: '鵪鶉蛋', r: 25, s: 3 }, { n: '雞蛋糕', r: 31, s: 6 },
+  { n: '小籠包', r: 38, s: 10 }, { n: '肉圓', r: 46, s: 15 }, { n: '車輪餅', r: 55, s: 21 }, { n: '蔥油餅', r: 64, s: 28 },
+  { n: '蚵仔煎', r: 74, s: 36 }, { n: '大雞排', r: 86, s: 45 }, { n: '夜市大拼盤', r: 100, s: 55 }
+];
+const TOP = FOODS.length - 1, DROP_W = [30, 25, 20, 15, 10];   // 只掉 1～5 階
+
+let S = 1, DPR = 1, OX = 0, OY = 0;
+function fit() {
+  const r = stage.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(r.width * DPR); cv.height = Math.round(r.height * DPR);
+  S = Math.min(r.width / W, r.height / H);
+  OX = (r.width / S - W) / 2; OY = (r.height / S - H) / 2;
+}
+fit();
+if ('ResizeObserver' in window) new ResizeObserver(fit).observe(stage); else addEventListener('resize', fit);
+
+/* ---------- 狀態 ---------- */
+let balls = [], fx = [], state = 'ready', score = 0, best = store.get('snack.best', 0), seen = store.get('snack.seen', 0);
+let hand = { x: W / 2, t: 0, cd: 0 }, next = 0, drops = 0, dangerT = 0, chain = 0, chainT = 0, uid = 0, overAt = 0, maxTier = 0;
+bestEl.textContent = best.toLocaleString();
+function pick() {
+  if (drops < 2) return 0;                                       // 前兩顆都是珍珠：第一次合成一定會發生
+  let x = Math.random() * 100;
+  for (let i = 0; i < DROP_W.length; i++) { if ((x -= DROP_W[i]) < 0) return i; }
+  return 0;
+}
+function reset() {
+  balls = []; fx = []; score = 0; drops = 0; dangerT = 0; chain = 0; chainT = 0; maxTier = 0;
+  hand.t = pick(); drops++; next = pick(); hand.cd = 0; hand.x = W / 2;
+}
+function start() {
+  if (state === 'play') return;
+  reset(); state = 'play'; ov.hidden = true; ovBtn.blur();
+}
+
+/* ---------- 操作 ---------- */
+const clampX = (x, t) => Math.max(L + FOODS[t].r, Math.min(R - FOODS[t].r, x));
+function toLocal(e) { const r = stage.getBoundingClientRect(); return (e.clientX - r.left) / S - OX; }
+function drop() {
+  if (state === 'ready') { start(); return; }
+  if (state !== 'play' || hand.cd > 0 || balls.length >= MAX_BALLS) return;
+  const t = hand.t, x = clampX(hand.x, t);
+  balls.push({ id: ++uid, x, y: HAND_Y, vx: 0, vy: 60, r: FOODS[t].r, t, age: 0, pop: 0 });
+  tone(300 - t * 18, .07, 'sine', .05, .7);
+  hand.t = next; next = pick(); drops++; hand.cd = DROP_CD;
+}
+let dragging = false;
+stage.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  e.preventDefault();
+  if (state === 'over') { if (performance.now() - overAt > 600) start(); return; }
+  if (state === 'ready') { start(); return; }
+  dragging = true; hand.x = toLocal(e);
+  try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+});
+stage.addEventListener('pointermove', e => { if (state === 'play' && (dragging || e.pointerType === 'mouse')) hand.x = toLocal(e); });
+stage.addEventListener('pointerup', e => { if (dragging) { dragging = false; hand.x = toLocal(e); drop(); } });
+stage.addEventListener('pointercancel', () => { dragging = false; });
+ovBtn.addEventListener('click', () => start());
+const keys = {};
+addEventListener('keydown', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') { keys.l = true; e.preventDefault(); }
+  else if (e.code === 'ArrowRight' || e.code === 'KeyD') { keys.r = true; e.preventDefault(); }
+  else if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowDown') {
+    if (e.target.closest && e.target.closest('button')) return;
+    e.preventDefault(); if (e.repeat) return;
+    if (state === 'over') { if (performance.now() - overAt > 600) start(); return; }
+    drop();
+  }
+});
+addEventListener('keyup', e => { if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = false; if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = false; });
+
+/* ---------- 物理與合成 ---------- */
+function addFx(x, y, text, color, size = 18) { fx.push({ x, y, text, color, size, t: 0 }); }
+function sparkle(x, y, r, n = 8) { for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = 80 + Math.random() * 120; fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, star: true, t: 0, size: 3 + Math.random() * 3 + r * .03 }); } }
+function merge(a, b) {
+  a.dead = b.dead = true;
+  const x = (a.x * a.r * a.r + b.x * b.r * b.r) / (a.r * a.r + b.r * b.r), y = (a.y + b.y) / 2;
+  chain = chainT > 0 ? chain + 1 : 1; chainT = CHAIN_T;
+  const mult = Math.min(2, 1 + .2 * (chain - 1));
+  if (a.t === TOP) {                                              // 兩個大拼盤：一起消失，空出大片空間
+    const pts = Math.round(100 * mult); score += pts;
+    addFx(x, y, `+${pts} 清空大拼盤！`, '#ffcf4a', 22); sparkle(x, y, 100, 24);
+    tone(523, .12, 'square', .05); setTimeout(() => tone(784, .2, 'square', .05), 100);
+    return;
+  }
+  const t = a.t + 1, f = FOODS[t], pts = Math.round(f.s * mult);
+  score += pts; maxTier = Math.max(maxTier, t);
+  balls.push({ id: ++uid, x, y, vx: (a.vx + b.vx) / 2, vy: Math.min(a.vy, b.vy) / 2 - 90, r: f.r, t, age: 1, pop: 1 });
+  addFx(x, y - f.r * .4, `+${pts}`, '#fff4dc', 16 + t * 1.2);
+  if (chain > 1) addFx(x, y - f.r - 10, `${chain} 連鎖！`, '#ffcf4a', 18);
+  sparkle(x, y, f.r, 6 + t);
+  tone(330 * Math.pow(1.12, t), .1, 'triangle', .06, 1.3);
+  if (t > seen) { seen = t; store.set('snack.seen', seen); addFx(W / 2, 200, `新小吃：${f.n}！`, '#ffcf4a', 24); }
+}
+function physics(h) {
+  for (const b of balls) {
+    b.vy += G * h; b.x += b.vx * h; b.y += b.vy * h;
+    const sp = Math.hypot(b.vx, b.vy); if (sp > 1400) { b.vx *= 1400 / sp; b.vy *= 1400 / sp; }   // 避免穿透
+    if (b.x - b.r < L) { b.x = L + b.r; if (b.vx < 0) b.vx = -b.vx * WALL_REST; }
+    if (b.x + b.r > R) { b.x = R - b.r; if (b.vx > 0) b.vx = -b.vx * WALL_REST; }
+    if (b.y + b.r > FLOOR) { b.y = FLOOR - b.r; if (b.vy > 0) b.vy = -b.vy * WALL_REST; b.vx *= .985; }
+  }
+  for (let i = 0; i < balls.length; i++) {
+    const a = balls[i]; if (a.dead) continue;
+    for (let j = i + 1; j < balls.length; j++) {
+      const b = balls[j]; if (b.dead) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r, d2 = dx * dx + dy * dy;
+      if (d2 >= (rr + .5) * (rr + .5)) continue;
+      if (a.t === b.t) { merge(a, b); break; }                    // 同款碰到就合成（每顆一次）
+      if (d2 >= rr * rr) continue;
+      const d = Math.sqrt(d2) || .01, nx = dx / d, ny = dy / d, over = rr - d;
+      const ma = a.r * a.r, mb = b.r * b.r, inv = 1 / ma + 1 / mb;
+      a.x -= nx * over * (1 / ma) / inv; a.y -= ny * over * (1 / ma) / inv;
+      b.x += nx * over * (1 / mb) / inv; b.y += ny * over * (1 / mb) / inv;
+      const rvx = b.vx - a.vx, rvy = b.vy - a.vy, vn = rvx * nx + rvy * ny;
+      if (vn < 0) {
+        const j2 = -(1 + REST) * vn / inv;
+        a.vx -= j2 * nx / ma; a.vy -= j2 * ny / ma; b.vx += j2 * nx / mb; b.vy += j2 * ny / mb;
+        const tx = -ny, ty = nx, vt = rvx * tx + rvy * ty, jt = -vt * .04 / inv;   // 一點摩擦，讓堆疊穩下來
+        a.vx -= jt * tx / ma; a.vy -= jt * ty / ma; b.vx += jt * tx / mb; b.vy += jt * ty / mb;
+      }
+    }
+  }
+  if (balls.some(b => b.dead)) balls = balls.filter(b => !b.dead);
+}
+function update(dt) {
+  if (keys.l) hand.x -= 300 * dt;
+  if (keys.r) hand.x += 300 * dt;
+  hand.x = clampX(hand.x, hand.t);
+  if (hand.cd > 0) hand.cd -= dt;
+  if (chainT > 0) chainT -= dt;
+  if (state === 'play' || state === 'ending') for (let i = 0; i < SUB; i++) physics(dt / SUB);
+  for (const b of balls) { b.age += dt; if (b.pop > 0) b.pop = Math.max(0, b.pop - dt * 4); b.vx *= .999; }
+  for (const p of fx) { p.t += dt; if (p.star) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 400 * dt; } else p.y -= 30 * dt; }
+  fx = fx.filter(p => p.t < (p.star ? .6 : 1.1));
+  if (state === 'play') {
+    const high = balls.some(b => b.age > 1 && b.y - b.r < DANGER && Math.abs(b.vy) < 220);   // 剛丟下的、正在彈的不算
+    dangerT = high ? dangerT + dt : Math.max(0, dangerT - dt * 2);
+    if (dangerT >= DANGER_T) gameOver();
+  }
+}
+function gameOver() {
+  state = 'over'; overAt = performance.now();
+  tone(392, .18, 'sawtooth', .05, .6); setTimeout(() => tone(262, .3, 'sawtooth', .05, .5), 160);
+  const rec = score > best;
+  try { parent.postMessage({ type: 'arcade:score', game: GAME, score }, '*'); } catch (e) {}   // 交給大廳上傳排行榜
+  if (rec) { best = score; store.set('snack.best', best); bestEl.textContent = best.toLocaleString(); }
+  ovTitle.textContent = '收攤囉！';
+  ovText.innerHTML = `<span class="big">${score.toLocaleString()}</span> 分<br>` +
+    (rec && score > 0 ? '<span class="rec">新紀錄！</span>' : `最高紀錄 ${best.toLocaleString()} 分。`) +
+    `這局合到「${FOODS[maxTier].n}」。`;
+  ovBtn.textContent = '再開一攤';
+  ov.hidden = false;
+}
+
+/* ---------- 畫小吃：圓形底＋特徵＋可愛臉 ---------- */
+function circle(x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); }
+function face(r, sleepy) {
+  const e = r * .16, y = -r * .02, s = Math.max(1.2, r * .07);
+  ctx.fillStyle = '#3a2418';
+  if (sleepy) { ctx.lineWidth = s * .8; ctx.strokeStyle = '#3a2418'; ctx.beginPath(); ctx.arc(-e * 1.6, y, s * 1.3, .2, Math.PI - .2); ctx.moveTo(e * 1.6 + s * 1.3, y); ctx.arc(e * 1.6, y, s * 1.3, .2, Math.PI - .2); ctx.stroke(); }
+  else { circle(-e * 1.6, y, s * 1.2, '#3a2418'); circle(e * 1.6, y, s * 1.2, '#3a2418'); circle(-e * 1.6 + s * .4, y - s * .4, s * .4, '#fff'); circle(e * 1.6 + s * .4, y - s * .4, s * .4, '#fff'); }
+  ctx.lineWidth = Math.max(1, s * .7); ctx.strokeStyle = '#3a2418'; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, y + s * 1.6, s * 1.4, .25, Math.PI - .25); ctx.stroke();
+  ctx.globalAlpha = .35; circle(-e * 3, y + s * 2, s * 1.4, '#ff6f7a'); circle(e * 3, y + s * 2, s * 1.4, '#ff6f7a'); ctx.globalAlpha = 1;
+}
+function seeded(n) { let s = n * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+function drawFood(t, r, ghost) {
+  if (ghost) { circle(0, 0, r, 'rgba(255,255,255,.14)'); return; }
+  const rnd = seeded(t + 1);
+  ctx.save();
+  switch (t) {
+    case 0: circle(0, 0, r, '#6b4a33'); circle(0, 0, r * .86, '#3b2418'); circle(-r * .35, -r * .35, r * .28, 'rgba(255,255,255,.4)'); break;
+    case 1: circle(0, 0, r, '#f3eee3'); for (let i = 0; i < 6; i++) circle((rnd() - .5) * r * 1.2, (rnd() - .5) * r * 1.2, r * .05, '#c9c2b4'); break;
+    case 2: circle(0, 0, r, '#eedcb9'); for (let i = 0; i < 9; i++) circle((rnd() - .5) * r * 1.4, (rnd() - .5) * r * 1.4, r * (.05 + rnd() * .06), '#8a5a33'); break;
+    case 3: ctx.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 2, rr = r * (1 + .06 * Math.cos(a * 8)); i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(rr, 0); }
+      ctx.fillStyle = '#f2b84b'; ctx.fill(); circle(0, 0, r * .78, '#f7c967'); break;
+    case 4: circle(0, 0, r, '#fbf5ea'); ctx.strokeStyle = 'rgba(170,150,120,.5)'; ctx.lineWidth = r * .05; ctx.lineCap = 'round';
+      for (let i = 0; i < 7; i++) { const a = Math.PI + (i + 1) / 8 * Math.PI; ctx.beginPath(); ctx.moveTo(0, -r * .78); ctx.quadraticCurveTo(Math.cos(a) * r * .35, -r * .6, Math.cos(a) * r * .82, Math.sin(a) * r * .82 * .7 - r * .1); ctx.stroke(); }
+      circle(0, -r * .8, r * .13, '#efe4d1'); break;
+    case 5: circle(0, 0, r, '#ead6c1'); circle(0, 0, r * .88, 'rgba(255,255,255,.25)');
+      ctx.beginPath(); ctx.ellipse(0, -r * .38, r * .62, r * .38, 0, 0, Math.PI * 2); ctx.fillStyle = '#c9483b'; ctx.fill();
+      for (let i = 0; i < 5; i++) circle((rnd() - .5) * r * .9, -r * .45 + (rnd() - .5) * r * .3, r * .07, '#5fa84b'); break;
+    case 6: circle(0, 0, r, '#c9873b'); circle(0, 0, r * .86, '#dfa456'); ctx.strokeStyle = '#b8762f'; ctx.lineWidth = r * .04; ctx.beginPath(); ctx.arc(0, 0, r * .6, 0, Math.PI * 2); ctx.stroke(); break;
+    case 7: circle(0, 0, r, '#e3ab57'); ctx.strokeStyle = 'rgba(160,100,40,.6)'; ctx.lineWidth = r * .035; ctx.beginPath();
+      for (let a = 0; a < 18; a += .25) { const rr = a / 18 * r * .92; a ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(0, 0); } ctx.stroke();
+      for (let i = 0; i < 10; i++) circle((rnd() - .5) * r * 1.5, (rnd() - .5) * r * 1.5, r * .05, '#4f9a3f'); break;
+    case 8: circle(0, 0, r, '#e7a466'); for (let i = 0; i < 7; i++) circle((rnd() - .5) * r * 1.2, (rnd() - .5) * r * 1.2, r * (.12 + rnd() * .1), '#f5d25a');
+      for (let i = 0; i < 6; i++) circle((rnd() - .5) * r * 1.3, (rnd() - .5) * r * 1.3, r * .1, '#6fae4f');
+      ctx.strokeStyle = '#d9576a'; ctx.lineWidth = r * .07; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-r * .6, r * .2); ctx.bezierCurveTo(-r * .2, -r * .3, r * .1, r * .5, r * .6, -r * .1); ctx.stroke(); break;
+    case 9: ctx.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2, rr = r * (1 + (rnd() - .5) * .07); i ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(rr, 0); }
+      ctx.closePath(); ctx.fillStyle = '#b8692a'; ctx.fill(); circle(0, 0, r * .88, '#c97a33');
+      for (let i = 0; i < 40; i++) circle((rnd() - .5) * r * 1.6, (rnd() - .5) * r * 1.6, r * .025, rnd() > .5 ? '#8f4d1a' : '#e3a25a'); break;
+    default: circle(0, 0, r, '#ffffff'); ctx.strokeStyle = '#3f7fc9'; ctx.lineWidth = r * .04; ctx.beginPath(); ctx.arc(0, 0, r * .9, 0, Math.PI * 2); ctx.stroke();
+      circle(0, 0, r * .82, '#f6efe2');
+      for (const [k, dx, dy, s] of [[9, -.35, .25, .3], [6, .38, .22, .26], [4, 0, -.42, .22], [3, -.45, -.2, .17], [7, .4, -.3, .2]]) {
+        ctx.save(); ctx.translate(dx * r, dy * r); drawFood(k, s * r); ctx.restore();
+      }
+  }
+  if (t < TOP) face(r, t === 9);
+  ctx.restore();
+}
+
+/* ---------- 畫面 ---------- */
+function drawStall(t) {
+  ctx.fillStyle = '#231f38'; ctx.fillRect(0, 0, W, H);
+  // 燈泡串
+  for (let i = 0; i < 11; i++) {
+    const x = 14 + i * 37, y = 14 + Math.sin(i * .9) * 3, on = .6 + .4 * Math.sin(t * 2 + i);
+    ctx.globalAlpha = .25 * on; circle(x, y, 9, '#ffd36b'); ctx.globalAlpha = 1; circle(x, y, 3.2, `rgba(255,214,120,${.6 + .4 * on})`);
+  }
+  // 遮雨棚
+  for (let i = 0; i < 10; i++) {
+    ctx.fillStyle = i % 2 ? '#fff4dc' : '#e0483e';
+    ctx.beginPath(); ctx.moveTo(i * 40, 22); ctx.lineTo(i * 40 + 40, 22); ctx.lineTo(i * 40 + 40, 40); ctx.quadraticCurveTo(i * 40 + 20, 54, i * 40, 40); ctx.closePath(); ctx.fill();
+  }
+  // 攤位內側
+  ctx.fillStyle = '#3a2c3a'; ctx.fillRect(L, 50, R - L, FLOOR - 50);
+  ctx.fillStyle = 'rgba(255,220,150,.05)'; for (let y = 70; y < FLOOR; y += 36) ctx.fillRect(L, y, R - L, 18);
+  // 兩側柱子與檯面
+  ctx.fillStyle = '#8a5530'; ctx.fillRect(0, 40, L, H - 40); ctx.fillRect(R, 40, W - R, H - 40);
+  ctx.fillStyle = '#b97a45'; ctx.fillRect(0, FLOOR, W, H - FLOOR);
+  ctx.fillStyle = '#8a5530'; ctx.fillRect(0, FLOOR, W, 5);
+}
+function drawDanger(t) {
+  const hot = dangerT > 0, a = hot ? .5 + .5 * Math.sin(t * 16) : .35;
+  ctx.setLineDash([8, 7]); ctx.lineWidth = 2; ctx.strokeStyle = hot ? `rgba(255,80,70,${a})` : 'rgba(255,255,255,.22)';
+  ctx.beginPath(); ctx.moveTo(L, DANGER); ctx.lineTo(R, DANGER); ctx.stroke(); ctx.setLineDash([]);
+}
+function drawHand(t) {
+  if (state !== 'play') return;
+  const f = FOODS[hand.t], x = clampX(hand.x, hand.t);
+  ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.setLineDash([3, 6]); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x, HAND_Y + f.r); ctx.lineTo(x, FLOOR); ctx.stroke(); ctx.setLineDash([]);
+  ctx.save(); ctx.translate(x, HAND_Y); ctx.globalAlpha = hand.cd > 0 ? .45 : 1; drawFood(hand.t, f.r); ctx.restore();
+  // 下一個
+  ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(R - 66, 58, 60, 50, 10) : ctx.rect(R - 66, 58, 60, 50); ctx.fill();
+  ctx.fillStyle = '#d8d0ea'; ctx.font = '700 11px "Chiron GoRound TC", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('下一個', R - 36, 72);
+  ctx.save(); ctx.translate(R - 36, 92); const s = Math.min(1, 14 / FOODS[next].r); ctx.scale(s, s); drawFood(next, FOODS[next].r); ctx.restore();
+}
+function drawBook() {                       // 底部進化圖鑑：沒合出過的顯示剪影
+  const n = FOODS.length, gap = (W - 20) / n;
+  for (let i = 0; i < n; i++) {
+    const x = 10 + gap * (i + .5), y = FLOOR + 22;
+    ctx.save(); ctx.translate(x, y); drawFood(i, 11, i > seen); ctx.restore();
+    if (i < n - 1) { ctx.fillStyle = 'rgba(90,50,20,.6)'; ctx.font = '700 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('›', x + gap / 2, y + 3); }
+  }
+}
+function draw(t) {
+  ctx.setTransform(DPR * S, 0, 0, DPR * S, 0, 0);
+  ctx.fillStyle = '#1d1a2e'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.translate(OX, OY);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+  drawStall(t);
+  drawDanger(t);
+  for (const b of balls) {
+    const k = 1 + Math.sin(b.pop * Math.PI) * .18;
+    ctx.save(); ctx.translate(b.x, b.y); ctx.scale(k, 2 - k); drawFood(b.t, b.r); ctx.restore();
+  }
+  drawHand(t);
+  for (const p of fx) {
+    if (p.star) { ctx.globalAlpha = 1 - p.t / .6; circle(p.x, p.y, p.size, '#ffe28a'); ctx.globalAlpha = 1; continue; }
+    ctx.globalAlpha = Math.max(0, 1 - p.t / 1.1); ctx.font = `900 ${p.size}px "Chiron GoRound TC", sans-serif`; ctx.textAlign = 'center';
+    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(40,20,10,.7)'; ctx.strokeText(p.text, p.x, p.y); ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y); ctx.globalAlpha = 1;
+  }
+  // 分數
+  ctx.textAlign = 'left'; ctx.font = '600 26px Fredoka, sans-serif'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(30,20,40,.8)';
+  ctx.strokeText(score.toLocaleString(), L + 6, 86); ctx.fillStyle = '#fff4dc'; ctx.fillText(score.toLocaleString(), L + 6, 86);
+  drawBook();
+  ctx.restore();
+}
+
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(Math.max((now - lastT) / 1000, 0), 1 / 30); lastT = now;
+  update(dt); draw(now / 1000);
+  requestAnimationFrame(frame);
+}
+reset(); state = 'ready';
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -18,7 +18,8 @@ export const GOALS = {
   pushcart: [600, 2000],     // 夜市攤車推推樂（分）
   hoop:     [40, 100],       // 夜市投籃機（分）
   tower:    [12, 30],        // 疊疊塔（層）　← 猜的，上線後再調
-  plane:    [8, 25]          // 筆記本紙飛機（枝）← 猜的，上線後再調
+  plane:    [8, 25],         // 筆記本紙飛機（枝）← 猜的，上線後再調
+  snack:    [1500, 4000]     // 夜市小吃合成（分）← 猜的，上線後再調
 };
 const needOf = lv => 100 + 20 * lv;                          // 從 lv 升到 lv+1 需要的夜市券
 export function levelOf(xp) {
