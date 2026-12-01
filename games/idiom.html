@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0;font:14px/1.5 system-ui,-apple-system,sans-serif}[hidden]{display:none!important}</style>
+<title>成語猜一猜</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Fredoka:wght@500;600&display=swap">
+<style>
+/* 版面：教室黑板，木框裡是方格作業簿；字卡像粉筆寫的小卡，猜過的格子翻面變色 */
+:root{
+  --board:#2e4a3c;
+  --board2:#263f33;
+  --frame:#9a6a3d;
+  --chalk:#f4f1e6;
+  --paper:#fbf7ea;
+  --grid:#d8cfb6;
+  --ink:#2b2a26;
+  --muted:#b7c4bb;
+  --ok:#4f9d5d;
+  --near:#d9a92e;
+  --no:#6b7470;
+  --kai:"LXGW WenKai TC","Kaiti TC","STKaiti","Noto Serif TC",serif;
+  --num:"Fredoka",system-ui,sans-serif;
+  color-scheme:dark;
+}
+html{height:100%;box-sizing:border-box;background:var(--board2)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  min-height:100%;margin:0;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:10px max(14px,env(safe-area-inset-left,0px)) 16px max(14px,env(safe-area-inset-right,0px));
+  background:radial-gradient(120% 80% at 50% 0%,#36584a,var(--board2) 75%);
+  color:var(--chalk);font-family:var(--kai);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.hud{width:100%;max-width:460px;display:flex;align-items:center;gap:10px}
+.brand{flex:1;min-width:0;font-weight:700;font-size:1.25rem;letter-spacing:.06em;white-space:nowrap}
+.pill{font-size:.85rem;color:var(--muted);white-space:nowrap}
+.pill b{color:var(--chalk);font:600 1rem var(--num)}
+.mode{appearance:none;border:1.5px solid rgba(244,241,230,.35);border-radius:999px;background:transparent;color:var(--chalk);font:700 .85rem var(--kai);padding:4px 12px;cursor:pointer;white-space:nowrap}
+.mode[aria-pressed="true"]{background:var(--chalk);color:var(--board)}
+main{width:100%;max-width:460px;display:flex;flex-direction:column;align-items:center;gap:8px;position:relative}
+.sheet{width:100%;padding:10px;border-radius:12px;background:var(--paper);box-shadow:0 0 0 6px var(--frame),0 14px 30px rgba(0,0,0,.35);display:grid;gap:6px;justify-content:center}
+.row{display:grid;grid-template-columns:repeat(4,var(--cell,58px));gap:6px}
+.row.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.cell{height:var(--cell,58px);border:2px solid var(--grid);border-radius:6px;display:grid;place-items:center;font:700 calc(var(--cell,58px)*.56)/1 var(--kai);color:var(--ink);background:#fffdf6;position:relative}
+.cell::before,.cell::after{content:"";position:absolute;background:rgba(200,120,110,.18)}            /* 作業簿的田字格虛線 */
+.cell::before{left:50%;top:8%;bottom:8%;width:1px}
+.cell::after{top:50%;left:8%;right:8%;height:1px}
+.cell.cur{border-color:#b9a984}
+.cell.filled{border-color:#8f8669;animation:pop .12s}
+@keyframes pop{50%{transform:scale(1.08)}}
+.cell.ok,.cell.near,.cell.no{color:#fff;border-color:transparent;animation:flip .5s both}
+.cell.ok{background:var(--ok)}.cell.near{background:var(--near)}.cell.no{background:var(--no)}
+.cell.ok::before,.cell.ok::after,.cell.near::before,.cell.near::after,.cell.no::before,.cell.no::after{display:none}
+@keyframes flip{0%{transform:rotateX(0)}49%{transform:rotateX(90deg)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.msg{height:1.5em;font-size:1rem;line-height:1.5;text-align:center;color:#ffe6a3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tiles{width:100%;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.tile{appearance:none;height:var(--tile,52px);border:0;border-radius:8px;background:var(--chalk);color:var(--ink);font:700 1.5rem/1 var(--kai);cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.35);transition:background .3s,color .3s}
+.tile:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.tile.ok{background:var(--ok);color:#fff}.tile.near{background:var(--near);color:#fff}.tile.no{background:#47524c;color:#95a39a}
+.actions{width:100%;display:flex;gap:10px}
+.act{appearance:none;flex:1;height:46px;border-radius:10px;border:2px solid rgba(244,241,230,.5);background:transparent;color:var(--chalk);font:700 1.1rem var(--kai);cursor:pointer}
+.act.main{flex:2;background:#f0c75e;border-color:#f0c75e;color:#3b2a10}
+.act:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid #ffe6a3;outline-offset:2px}
+.card{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:rgba(10,20,15,.6)}
+.card>div{width:min(380px,100%);max-height:100%;overflow:auto;padding:20px;border-radius:14px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 6px var(--frame),0 18px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0;font-size:1.2rem}
+.card .word{font:700 2.4rem/1.1 var(--kai);letter-spacing:.12em;color:#1f4d33}
+.card .mean{margin:0;font-size:1.05rem;line-height:1.7}
+.card .score{font:600 2rem/1 var(--num);color:#b5541a}
+.card .sub{font-size:.9rem;color:#6d6656}
+.card .btns{display:flex;flex-wrap:wrap;gap:8px}
+.card .btns button{appearance:none;flex:1;min-width:110px;height:46px;border-radius:10px;border:2px solid #2e4a3c;background:transparent;color:#2e4a3c;font:700 1rem var(--kai);cursor:pointer}
+.card .btns button.main{background:#2e4a3c;color:#fff}
+.help{width:100%;font-size:.88rem;color:var(--muted);line-height:1.6;text-align:center;margin:0}
+.help i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 3px}
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">成語猜一猜</div>
+  <button class="mode" id="m-daily" type="button" aria-pressed="true">每日一題</button>
+  <button class="mode" id="m-free" type="button" aria-pressed="false">練習</button>
+</header>
+<main>
+  <div class="hud" style="justify-content:space-between">
+    <span class="pill" id="info"></span>
+    <span class="pill">連續答對 <b id="streak">0</b> 天・最高 <b id="best">0</b></span>
+  </div>
+  <div class="sheet" id="sheet"></div>
+  <div class="msg" id="msg" role="status"></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="actions">
+    <button class="act" id="back" type="button">⌫ 退回</button>
+    <button class="act main" id="go" type="button">送出</button>
+  </div>
+  <p class="help"><i style="background:var(--ok)"></i>字和位置都對　<i style="background:var(--near)"></i>有這個字，位置不對　<i style="background:var(--no)"></i>沒有這個字</p>
+</main>
+<div class="card" id="card" hidden><div>
+  <h2 id="c-title"></h2>
+  <div class="word" id="c-word"></div>
+  <p class="mean" id="c-mean"></p>
+  <div><span class="score" id="c-score"></span> <span class="sub" id="c-sub"></span></div>
+  <div class="sub" id="c-next"></div>
+  <div class="btns"><button id="c-share" type="button">複製結果</button><button class="main" id="c-free" type="button">練習一題</button><button id="c-close" type="button">看看棋盤</button></div>
+</div></div>
+
+<script>
+(() => {
+const GAME = 'idiom';
+const BANK = [["畫蛇添足", "做了多餘的事，反而把事情弄壞。"], ["畫龍點睛", "在關鍵處加上一筆，使整體更生動傳神。"], ["守株待兔", "不主動努力，只想靠運氣得到收穫。"], ["亡羊補牢", "出了差錯後及時補救，還不算太晚。"], ["對牛彈琴", "對不懂的人講深奧的道理，白費力氣。"], ["井底之蛙", "見識狹小、眼光短淺的人。"], ["狐假虎威", "仗著別人的權勢欺壓他人。"], ["杯弓蛇影", "因為疑神疑鬼而自己嚇自己。"], ["塞翁失馬", "一時的損失，反而可能帶來好處。"], ["臥薪嘗膽", "刻苦自勵，發憤圖強。"], ["破釜沉舟", "下定決心，不留退路地拚到底。"], ["草木皆兵", "形容極度驚恐、疑神疑鬼。"], ["指鹿為馬", "故意顛倒是非、混淆黑白。"], ["掩耳盜鈴", "自己欺騙自己，以為別人不知道。"], ["自相矛盾", "說話或做事前後互相抵觸。"], ["刻舟求劍", "拘泥固執，不懂得隨情況變通。"], ["揠苗助長", "違反規律，急於求成反而壞事。"], ["濫竽充數", "沒有真本事的人混在行家裡湊數。"], ["一鳴驚人", "平時沒沒無聞，一出手就有驚人表現。"], ["三心二意", "拿不定主意，意志不專一。"], ["一石二鳥", "做一件事得到兩種好處。"], ["一舉兩得", "做一件事同時得到兩方面的好處。"], ["半途而廢", "事情做到一半就放棄。"], ["四面楚歌", "陷入孤立無援、四面受敵的處境。"], ["千鈞一髮", "情況非常危急。"], ["九牛一毛", "極大數量中微不足道的一點。"], ["五花八門", "花樣繁多、變化多端。"], ["七上八下", "心神不定、忐忑不安。"], ["異口同聲", "大家說的話都一樣，意見一致。"], ["一路順風", "祝人旅途平安順利。"], ["馬到成功", "事情一開始就順利成功。"], ["心想事成", "心裡想的都能如願實現。"], ["萬事如意", "一切事情都稱心如意。"], ["金玉滿堂", "財富很多，也形容學識豐富。"], ["笑口常開", "心情愉快，常常歡笑。"], ["入木三分", "形容書法筆力強勁，或見解深刻。"], ["胸有成竹", "做事之前已經有完整的打算。"], ["得心應手", "技藝純熟，做起來非常順手。"], ["熟能生巧", "做久了熟練，自然就能找到竅門。"], ["水滴石穿", "力量雖小，持之以恆就能成功。"], ["鐵杵磨針", "只要有恆心，再難的事都能做成。"], ["聞雞起舞", "及時奮發努力。"], ["囫圇吞棗", "讀書學習不加分析、不求甚解。"], ["走馬看花", "粗略地觀察事物，不深入。"], ["一目十行", "看書非常快。"], ["學富五車", "讀書很多、學問淵博。"], ["溫故知新", "溫習舊知識而得到新的體會。"], ["不恥下問", "不以向地位或學問不如自己的人請教為恥。"], ["舉一反三", "從一件事類推而知道其他許多事。"], ["專心致志", "一心一意、集中精神。"], ["廢寢忘食", "非常專心努力，連睡覺吃飯都忘了。"], ["學以致用", "把學到的知識實際應用出來。"], ["因材施教", "依照每個人的資質給予適當的教導。"], ["有教無類", "教育不分貴賤賢愚，人人都可以受教。"], ["青出於藍", "學生勝過老師，後輩超越前輩。"], ["程門立雪", "尊敬師長、虛心求教。"], ["鑿壁偷光", "家境貧苦仍刻苦讀書。"], ["懸梁刺股", "形容刻苦讀書。"], ["手不釋卷", "非常勤奮好學，書不離手。"], ["狼吞虎嚥", "吃東西又急又猛。"], ["垂涎三尺", "非常貪吃或非常羨慕想得到。"], ["秀色可餐", "景色或人非常美麗。"], ["酒足飯飽", "吃喝得十分滿足。"], ["粗茶淡飯", "簡單的飲食，形容生活簡樸。"], ["畫餅充飢", "用空想來安慰自己，不切實際。"], ["望梅止渴", "用空想安慰自己。"], ["雪中送炭", "在別人急需時給予幫助。"], ["錦上添花", "好上加好、美上加美。"], ["落井下石", "趁別人危難時加以陷害。"], ["同舟共濟", "同心協力，共同度過困難。"], ["同甘共苦", "一起享受快樂，也一起承擔困苦。"], ["患難與共", "一起經歷和承擔危難。"], ["肝膽相照", "真誠相待、坦誠相見。"], ["情同手足", "感情深厚得像兄弟一樣。"], ["青梅竹馬", "從小一起長大的玩伴。"], ["形影不離", "關係非常親密，總是在一起。"], ["推心置腹", "真心誠意地對待別人。"], ["赴湯蹈火", "不畏艱險，奮不顧身。"], ["見義勇為", "看到正義的事就勇敢去做。"], ["助人為樂", "把幫助別人當成快樂的事。"], ["拾金不昧", "撿到財物不據為己有。"], ["一諾千金", "說話算話，非常守信用。"], ["言而有信", "說話守信用。"], ["光明磊落", "心地坦白，行事正大光明。"], ["大公無私", "處事公正，沒有私心。"], ["奉公守法", "奉行公事、遵守法令。"], ["有條不紊", "做事有條理、一點也不亂。"], ["一絲不苟", "做事非常認真，一點也不馬虎。"], ["腳踏實地", "做事踏實、認真。"], ["按部就班", "依照一定的步驟、順序做事。"], ["循序漸進", "按照步驟逐漸深入或提高。"], ["持之以恆", "長久堅持下去。"], ["鍥而不捨", "堅持到底，不輕易放棄。"], ["堅持不懈", "堅持到底，毫不鬆懈。"], ["全力以赴", "投入全部力量去做。"], ["奮發圖強", "振作精神，努力求進步。"], ["自強不息", "自己努力向上，永不停止。"], ["力爭上游", "努力爭取進步。"], ["發憤忘食", "努力到連吃飯都忘記。"], ["一帆風順", "事情進行得非常順利。"], ["興高采烈", "興致高、情緒熱烈。"], ["歡天喜地", "非常高興。"], ["喜出望外", "遇到意想不到的喜事而非常高興。"], ["眉開眼笑", "非常高興的樣子。"], ["手舞足蹈", "高興得手腳都舞動起來。"], ["心花怒放", "心裡高興得像花盛開一樣。"], ["樂不思蜀", "樂而忘返，不想回去。"], ["捧腹大笑", "笑得非常厲害。"], ["啼笑皆非", "讓人哭也不是、笑也不是。"], ["垂頭喪氣", "失意沮喪的樣子。"], ["心灰意冷", "失望到極點，意志消沉。"], ["愁眉苦臉", "憂愁苦惱的樣子。"], ["怒髮衝冠", "非常憤怒。"], ["火冒三丈", "非常生氣。"], ["暴跳如雷", "大發脾氣、非常憤怒。"], ["大驚失色", "非常驚恐，臉色都變了。"], ["目瞪口呆", "吃驚得說不出話來。"], ["膽小如鼠", "膽子非常小。"], ["提心吊膽", "非常擔心害怕。"], ["驚弓之鳥", "受過驚嚇，遇到一點動靜就害怕。"], ["心驚肉跳", "非常驚恐不安。"], ["坐立不安", "心情緊張，坐也不是站也不是。"], ["手忙腳亂", "做事慌張，沒有條理。"], ["迫不及待", "急迫得無法再等待。"], ["十萬火急", "情況非常緊急。"], ["慢條斯理", "說話做事不慌不忙。"], ["從容不迫", "不慌不忙、非常鎮定。"], ["悠然自得", "悠閒舒適、怡然自樂。"], ["逍遙自在", "無拘無束，自由自在。"], ["安居樂業", "安定地生活，愉快地工作。"], ["豐衣足食", "生活富裕，衣食充足。"], ["花好月圓", "美好圓滿的景象。"], ["鳥語花香", "春天美好的景色。"], ["山明水秀", "風景優美。"], ["風和日麗", "天氣晴朗、溫和。"], ["春暖花開", "春天氣候溫暖、百花盛開。"], ["秋高氣爽", "秋天天空晴朗、空氣清爽。"], ["冰天雪地", "非常寒冷的景象。"], ["狂風暴雨", "又大又猛的風雨，也比喻處境險惡。"], ["風平浪靜", "沒有風浪，比喻平靜無事。"], ["日新月異", "每天每月都有新的變化。"], ["千變萬化", "變化非常多。"], ["一成不變", "固定不變，不知變通。"], ["天長地久", "時間長久，永遠不變。"], ["曇花一現", "美好的事物出現沒多久就消失。"], ["轉瞬即逝", "一眨眼就消失。"], ["光陰似箭", "時間過得非常快。"], ["一日千里", "進展非常快速。"], ["突飛猛進", "進步非常快。"], ["後來居上", "後來的超過先前的。"], ["名列前茅", "名次排在前面。"], ["獨一無二", "只有一個，沒有能相比的。"], ["出類拔萃", "才能特別出眾。"], ["鶴立雞群", "才能或外表在一群人中特別突出。"], ["首屈一指", "排在第一位，最好的。"], ["無與倫比", "沒有能比得上的。"], ["天下無雙", "天下沒有第二個，非常獨特傑出。"], ["萬無一失", "非常穩當，絕不會出差錯。"], ["易如反掌", "非常容易。"], ["輕而易舉", "做起來很輕鬆。"], ["舉足輕重", "地位重要，一舉一動都影響全局。"], ["大材小用", "把有才能的人用在小事上。"], ["小題大作", "把小事當成大事來處理。"], ["杞人憂天", "為不必要的事擔憂。"], ["信口開河", "隨口亂說，毫無根據。"], ["胡說八道", "沒有根據地亂說。"], ["天花亂墜", "說得非常動聽但不切實際。"], ["口若懸河", "口才很好，說話滔滔不絕。"], ["能說會道", "很會說話。"], ["對答如流", "回答問題又快又流利。"], ["一言九鼎", "說的話很有份量。"], ["三言兩語", "很少的幾句話。"], ["言簡意賅", "話不多但意思完整。"], ["語重心長", "話語誠懇、情意深長。"], ["苦口婆心", "一再耐心地勸說。"], ["耳濡目染", "經常聽到看到，不知不覺受到影響。"], ["物以類聚", "同類的東西或人常聚在一起。"], ["入鄉隨俗", "到一個地方就順從當地的風俗。"], ["各有千秋", "各有各的長處。"], ["取長補短", "吸取別人的長處來彌補自己的不足。"], ["集思廣益", "集合眾人的智慧，得到更好的效果。"], ["眾志成城", "大家團結一心，力量強大。"], ["齊心協力", "大家同心合力。"], ["分秒必爭", "一分一秒都不放過，非常珍惜時間。"], ["未雨綢繆", "事先做好準備。"], ["有備無患", "事先有準備，就不會有禍患。"], ["防患未然", "在禍患發生前就加以防範。"], ["臨陣磨槍", "事到臨頭才匆忙準備。"], ["居安思危", "在安定時也要想到可能的危險。"], ["深思熟慮", "反覆深入地思考。"], ["三思而行", "做事前要反覆考慮。"], ["當機立斷", "抓住時機，立刻做出決定。"], ["見機行事", "看情況靈活應對。"], ["隨機應變", "隨著情況的變化靈活應付。"], ["不知所措", "不知道該怎麼辦才好。"], ["進退兩難", "前進後退都很困難。"], ["騎虎難下", "事情做到一半，處於難以繼續又難以停止的處境。"], ["左右為難", "怎麼做都有困難。"], ["一籌莫展", "一點辦法也沒有。"], ["束手無策", "一點辦法也沒有。"], ["走投無路", "無路可走，陷入絕境。"], ["柳暗花明", "在困境中忽然出現轉機。"], ["苦盡甘來", "艱苦的日子過去，好日子來了。"], ["否極泰來", "壞運到了盡頭，好運就來了。"], ["因禍得福", "因為遭遇禍事反而得到好處。"], ["化險為夷", "把危險轉變為平安。"], ["起死回生", "把快要失敗的局面挽救回來。"], ["東山再起", "失敗後重新恢復地位或勢力。"], ["捲土重來", "失敗後重新整頓再來。"], ["大器晚成", "有才能的人往往較晚才成功。"], ["一鼓作氣", "趁著勁頭一口氣把事情完成。"], ["勢如破竹", "形勢順利，毫無阻礙。"], ["所向無敵", "力量強大，到哪裡都沒有對手。"], ["聲東擊西", "表面上要攻擊東邊，實際上攻擊西邊。"], ["調虎離山", "設計使對方離開原來的地方。"], ["以逸待勞", "養精蓄銳，等對方疲累時再出擊。"], ["虎頭蛇尾", "開始時聲勢很大，後來卻草草收場。"], ["功虧一簣", "只差最後一點而失敗。"], ["前功盡棄", "以前的努力全部白費。"], ["得不償失", "得到的抵不上失去的。"], ["一無所獲", "什麼也沒有得到。"], ["滿載而歸", "收穫豐富地回來。"], ["物超所值", "東西的價值超過所付的價錢。"], ["貨真價實", "貨品真實，價錢公道。"], ["童叟無欺", "做生意誠實，不欺騙老人和小孩。"], ["物美價廉", "東西好又便宜。"], ["門庭若市", "來的人非常多，非常熱鬧。"], ["熙來攘往", "人來人往，非常熱鬧。"], ["摩肩接踵", "人多擁擠。"], ["燈火通明", "燈光明亮，到處都亮著。"], ["張燈結綵", "掛燈籠、繫彩帶，形容喜慶熱鬧。"], ["車水馬龍", "車馬往來不斷，非常熱鬧。"], ["川流不息", "來往的人或車像水流一樣不停。"]];                       // [成語, 白話解釋]
+const WORDS = new Set(BANK.map(b => b[0]));
+const ROWS = 6, TILES = 24;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+
+/* ---------- 日期與亂數：台灣時間，全站同一天同一題 ---------- */
+const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+const dayNo = k => Math.floor(Date.parse(k + 'T00:00:00Z') / 864e5);
+function rng(seed) {
+  let h = 1779033703 ^ seed.length;
+  for (const c of seed) { h = Math.imul(h ^ c.charCodeAt(0), 3432918353); h = h << 13 | h >>> 19; }
+  return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+}
+function shuffle(a, r) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const ORDER = shuffle(BANK.map((_, i) => i), rng('idiom-order-v1'));   // 題庫固定順序，每日依序輪流
+const dailyIndex = k => ORDER[((dayNo(k) % ORDER.length) + ORDER.length) % ORDER.length];
+
+/* ---------- 字卡：答案＋誘餌成語，保證能組出好幾個真的成語 ---------- */
+function makeTiles(ans, r) {
+  // 一直挑「加進來需要的新字最少」的成語當誘餌（跟答案或彼此共用字），讓字卡能組出越多真的成語越好，
+  // 候選多了才需要用顏色推理，不會變成「把幾個成語輪流猜一遍」
+  const set = new Set(ans);
+  const pool = shuffle(BANK.map(b => b[0]).filter(w => w !== ans), r);
+  for (;;) {
+    let bestW = null, bestN = 9;
+    for (const w of pool) {
+      if ([...w].every(c => set.has(c))) continue;
+      const n = [...w].filter(c => !set.has(c)).length;
+      if (n < bestN && set.size + n <= TILES - 2) { bestN = n; bestW = w; }   // 留 2 格給雜字
+    }
+    if (!bestW) break;
+    for (const c of bestW) set.add(c);
+  }
+  for (const w of pool) { if (set.size >= TILES) break; const c = w[Math.floor(r() * 4)]; set.add(c); }   // 補雜字
+  return shuffle([...set].slice(0, TILES), r);
+}
+
+/* ---------- 判定：標準 Wordle 規則 ---------- */
+function judge(guess, ans) {
+  const res = Array(4).fill('no'), left = {};
+  for (let i = 0; i < 4; i++) { if (guess[i] === ans[i]) res[i] = 'ok'; else left[ans[i]] = (left[ans[i]] || 0) + 1; }
+  for (let i = 0; i < 4; i++) { if (res[i] !== 'ok' && left[guess[i]]) { res[i] = 'near'; left[guess[i]]--; } }
+  return res;
+}
+const RANK = { no: 1, near: 2, ok: 3 };
+const scoreOf = (n, secs) => (n ? (7 - n) * 1000 + Math.max(0, 300 - Math.round(secs)) : 0);
+
+/* ---------- 狀態 ---------- */
+let mode = 'daily', g = null;                  // g = 這一局：{ ans, mean, tiles, rows: [[字…]], res: [[結果…]], cur: [], done, win, start, date }
+let streak = store.get('idiom.streak', { last: '', days: 0 }), best = store.get('idiom.best', 0);
+function newGame(m) {
+  mode = m;
+  if (m === 'daily') {
+    const date = dayKey(), saved = store.get('idiom.daily', null);
+    const [ans, mean] = BANK[dailyIndex(date)];
+    g = saved && saved.date === date && saved.ans === ans ? { ...saved, mean } :
+      { date, ans, mean, tiles: makeTiles(ans, rng('idiom-tiles-' + date)), rows: [], res: [], done: false, win: false, start: 0, score: 0 };
+  } else {
+    const [ans, mean] = BANK[Math.floor(Math.random() * BANK.length)];
+    g = { ans, mean, tiles: makeTiles(ans, Math.random), rows: [], res: [], done: false, win: false, start: 0, score: 0 };
+  }
+  g.cur = [];
+  $('m-daily').setAttribute('aria-pressed', String(m === 'daily')); $('m-free').setAttribute('aria-pressed', String(m === 'free'));
+  $('card').hidden = true; say('');
+  render();
+  if (g.done) setTimeout(showCard, 300);
+}
+const saveDaily = () => { if (mode === 'daily') { const { cur, mean, ...rest } = g; store.set('idiom.daily', rest); } };
+
+/* ---------- 畫面 ---------- */
+let sayT = 0;
+function say(t, ms = 1800) { $('msg').textContent = t; clearTimeout(sayT); if (t && ms) sayT = setTimeout(() => { $('msg').textContent = ''; }, ms); }
+function fitCells() {                                             // 依螢幕高度分配格子和字卡大小，整頁不用捲動
+  const w = Math.min(460, document.documentElement.clientWidth - 28) - 20;
+  const short = innerHeight < 760;
+  document.querySelector('.help').hidden = short;                 // 矮螢幕先藏顏色說明
+  const tile = short ? 42 : 52;
+  const fixed = 40 + 8 + 24 + 8 + 20 + 12 + 8 + 24 + 8 + (4 * tile + 18) + 8 + 46 + (short ? 0 : 52) + 26;
+  const cell = Math.max(32, Math.min(62, Math.floor((w - 18) / 4), Math.floor((innerHeight - fixed - 30) / 6)));
+  document.documentElement.style.setProperty('--cell', cell + 'px');
+  document.documentElement.style.setProperty('--tile', tile + 'px');
+}
+function render(animRow = -1) {
+  $('info').textContent = mode === 'daily' ? `第 ${dayNo(g.date) - dayNo('2026-12-01') + 1} 題・${g.date.slice(5).replace('-', '/')}` : '練習（不計分）';
+  $('streak').textContent = streak.days; $('best').textContent = best.toLocaleString();
+  const sheet = $('sheet'); sheet.innerHTML = '';
+  for (let r = 0; r < ROWS; r++) {
+    const row = document.createElement('div'); row.className = 'row';
+    const chars = r < g.rows.length ? g.rows[r] : r === g.rows.length && !g.done ? g.cur : [];
+    for (let i = 0; i < 4; i++) {
+      const c = document.createElement('div'); c.className = 'cell';
+      c.textContent = chars[i] || '';
+      if (r < g.res.length) { c.classList.add(g.res[r][i]); if (r === animRow) c.style.animationDelay = i * .22 + 's'; }
+      else if (r === g.rows.length && !g.done) { if (chars[i]) c.classList.add('filled'); if (i === chars.length) c.classList.add('cur'); }
+      if (r === g.rows.length && !g.done) c.addEventListener('click', () => { if (g.cur[i]) { g.cur.splice(i, 1); render(); } });
+      row.append(c);
+    }
+    sheet.append(row);
+  }
+  const state = {};                                               // 字卡顏色取最好的狀態
+  g.rows.forEach((w, r) => w.forEach((ch, i) => { const s = g.res[r][i]; if (!state[ch] || RANK[s] > RANK[state[ch]]) state[ch] = s; }));
+  const tiles = $('tiles'); tiles.innerHTML = '';
+  for (const ch of g.tiles) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tile ' + (state[ch] || ''); b.textContent = ch;
+    b.setAttribute('aria-label', ch + (state[ch] === 'ok' ? '，位置對' : state[ch] === 'near' ? '，位置不對' : state[ch] === 'no' ? '，沒有這個字' : ''));
+    b.addEventListener('click', () => type(ch));
+    tiles.append(b);
+  }
+  $('go').disabled = $('back').disabled = g.done;
+}
+
+/* ---------- 操作 ---------- */
+function type(ch) {
+  if (g.done || g.cur.length >= 4) return;
+  if (!g.start) g.start = Date.now();
+  g.cur.push(ch); tone(520 + g.cur.length * 60, .05); render();
+}
+function back() { if (!g.done && g.cur.length) { g.cur.pop(); render(); } }
+function submit() {
+  if (g.done) return;
+  if (g.cur.length < 4) { shake(); say('要填滿四個字喔'); return; }
+  const w = g.cur.join('');
+  if (!WORDS.has(w)) { shake(); say('題庫裡沒有「' + w + '」這個成語'); tone(200, .12, 'square'); return; }
+  if (g.rows.some(r => r.join('') === w)) { shake(); say('這個猜過了'); return; }
+  const res = judge(g.cur, g.ans);
+  g.rows.push(g.cur); g.res.push(res); g.cur = [];
+  const win = res.every(s => s === 'ok'), row = g.rows.length - 1;
+  if (win || g.rows.length >= ROWS) finish(win);
+  saveDaily(); render(row);
+  res.forEach((s, i) => setTimeout(() => tone(s === 'ok' ? 784 : s === 'near' ? 587 : 330, .08), i * 220 + 200));
+  if (!win && !g.done) setTimeout(() => say(['再想想！', '有點眉目了', '快接近了', '加油', '最後一次機會！'][Math.min(4, row)], 1600), 1000);
+}
+function shake() { const r = $('sheet').children[g.rows.length]; if (!r) return; r.classList.remove('shake'); void r.offsetWidth; r.classList.add('shake'); }
+function finish(win) {
+  g.done = true; g.win = win;
+  const secs = g.start ? (Date.now() - g.start) / 1000 : 300;
+  g.score = win ? scoreOf(g.rows.length, secs) : 0;
+  if (mode === 'daily') {
+    if (win) {
+      const y = dayKey(Date.parse(g.date + 'T12:00:00+08:00') - 864e5);
+      streak = { last: g.date, days: streak.last === y ? streak.days + 1 : streak.last === g.date ? streak.days : 1 };
+      store.set('idiom.streak', streak);
+      if (g.score > best) { best = g.score; store.set('idiom.best', best); }
+    } else { streak = { last: '', days: 0 }; store.set('idiom.streak', streak); }
+    try { parent.postMessage({ type: 'arcade:score', game: GAME, score: g.score }, '*'); } catch (e) {}   // 交給大廳上傳排行榜（只有每日一題）
+  }
+  setTimeout(() => { win && [0, 1, 2].forEach(i => setTimeout(() => tone([523, 659, 784][i], .15), i * 120)); showCard(); }, 1300);
+}
+function showCard() {
+  $('c-title').textContent = g.win ? (g.rows.length <= 2 ? '太厲害了！' : '答對了！') : '可惜，答案是';
+  $('c-word').textContent = g.ans; $('c-mean').textContent = g.mean;
+  $('c-score').textContent = mode === 'daily' ? g.score.toLocaleString() + ' 分' : '';
+  $('c-sub').textContent = g.win ? `第 ${g.rows.length} 次猜中` + (mode === 'free' ? '（練習不計分）' : '') : (mode === 'free' ? '練習不計分' : '');
+  $('c-share').hidden = mode !== 'daily';
+  tickNext(); $('card').hidden = false; $('c-free').focus();
+}
+let nextT = 0;
+function tickNext() {
+  clearInterval(nextT);
+  const upd = () => {
+    if (mode !== 'daily') { $('c-next').textContent = ''; return; }
+    const now = Date.now(), end = Date.parse(dayKey(now) + 'T00:00:00+08:00') + 864e5, s = Math.max(0, Math.floor((end - now) / 1000));
+    const p = n => String(n).padStart(2, '0');
+    $('c-next').textContent = `下一題倒數 ${p(Math.floor(s / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`;
+    if (s === 0 && g.done) newGame('daily');
+  };
+  upd(); nextT = setInterval(upd, 1000);
+}
+async function share() {
+  const em = { ok: '🟩', near: '🟨', no: '⬜' };
+  const text = `成語猜一猜 ${g.date.slice(5).replace('-', '/')} ${g.win ? g.rows.length : 'X'}/6\n` + g.res.map(r => r.map(s => em[s]).join('')).join('\n');
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+    const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select();
+    try { ok = document.execCommand('copy'); } catch (err) {} t.remove();
+  }
+  $('c-share').textContent = ok ? '已複製 ✓' : '複製失敗';
+  setTimeout(() => { $('c-share').textContent = '複製結果'; }, 1600);
+}
+
+/* ---------- 音效 ---------- */
+let actx = null;
+function tone(f, d = .08, type = 'triangle', v = .04) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime, o = actx.createOscillator(), gn = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); gn.gain.setValueAtTime(v, t); gn.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) {}
+}
+
+$('back').addEventListener('click', back);
+$('go').addEventListener('click', submit);
+$('m-daily').addEventListener('click', () => newGame('daily'));
+$('m-free').addEventListener('click', () => newGame('free'));
+$('c-free').addEventListener('click', () => newGame('free'));
+$('c-close').addEventListener('click', () => { $('card').hidden = true; });
+$('c-share').addEventListener('click', share);
+addEventListener('keydown', e => {
+  if (!$('card').hidden) { if (e.key === 'Escape') $('card').hidden = true; return; }
+  if (e.key === 'Backspace') { e.preventDefault(); back(); }
+  else if (e.key === 'Enter') { e.preventDefault(); submit(); }
+});
+addEventListener('resize', fitCells);
+fitCells();
+newGame('daily');
+})();
+</script>
+</body>
+</html>
