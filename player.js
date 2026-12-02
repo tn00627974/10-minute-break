@@ -78,7 +78,8 @@ const catOf = id => games[id]?.cat;
 
 export function tasksFor(date) {
   const r = rng('tasks:' + date), pick = a => a[Math.floor(r() * a.length)];
-  const pool = Object.keys(GOALS).filter(id => games[id]);
+  // 當天才上架的新遊戲隔天才進任務，免得 00:02 一上架，當天的任務整個重抽
+  const pool = Object.keys(GOALS).filter(id => games[id] && !(games[id].since >= date));
   const day = Math.floor(Date.parse(date + 'T00:00:00Z') / 864e5);
   const ch = pool[day % pool.length];                        // 指定任務依日期輪流，每款都會輪到
   const goal = (id, i) => nice(GOALS[id][i] * (0.8 + 0.4 * r()));

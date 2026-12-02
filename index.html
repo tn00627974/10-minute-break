@@ -565,7 +565,7 @@ const $ = id => document.getElementById(id);
 
 /* ---------- game registry: one entry per file in games/ ---------- */
 const score = (key, unit) => () => { const v = store.get(key, 0); return v > 0 ? `${v} ${unit}` : null; };
-const GAMES = [
+const ALL_GAMES = [
   { id: 'mahjong2048', title: '麻將 2048', cat: '益智', desc: '滑動合併麻將牌，合出「發財」就是 2048。', best: score('mj2048.best', '分') },
   { id: 'zodiac',      title: '生肖翻牌',   cat: '益智', desc: '先記住十二生肖的位置，再限時配對。', best: score('zodiac.best', '分') },
   { id: 'puzzle', badge: 'new', since: '2026-11-11', title: '夜市拼拼樂', cat: '益智', desc: '點兩塊互換位置，拼回夜市插圖，三種格數。', best: score('puzzle.best', '分') },
@@ -579,8 +579,8 @@ const GAMES = [
   { id: 'pushcart', badge: 'new', since: '2026-11-16', title: '夜市攤車推推樂', cat: '益智', desc: '打烊了，把攤車推回停車格，只能推不能拉，共 20 關。', best: score('pushcart.best', '分') },
   { id: 'snack', badge: 'new', since: '2026-11-30', title: '夜市小吃合成', cat: '益智', desc: '把小吃丟進攤位，兩個一樣的碰在一起就合成更大的，合出夜市大拼盤！', best: score('snack.best', '分') },
   { id: 'idiom', badge: 'new', since: '2026-12-01', title: '成語猜一猜', cat: '益智', desc: '每天一題四字成語，6 次機會，靠顏色提示猜出來；還有不計分的練習模式。', best: score('idiom.best', '分') },
-  { id: 'chalkmath', badge: 'new', since: '2026-12-02', title: '黑板速算', cat: '益智', desc: '老師在黑板出題，60 秒內心算加減乘除，連對越多倍率越高。', best: score('chalkmath.best', '分') },
-  { id: 'note', badge: 'new', since: '2026-12-02', title: '傳紙條', cat: '益智', desc: '上課偷偷傳紙條！一次傳給前後左右的同學，避開巡堂老師的視線，送到 ♥ 那裡。', best: score('note.best', '分') },
+  { id: 'chalkmath', badge: 'new', since: '2026-12-06', title: '黑板速算', cat: '益智', desc: '老師在黑板出題，60 秒內心算加減乘除，連對越多倍率越高。', best: score('chalkmath.best', '分') },
+  { id: 'note', badge: 'new', since: '2026-12-09', title: '傳紙條', cat: '益智', desc: '上課偷偷傳紙條！一次傳給前後左右的同學，避開巡堂老師的視線，送到 ♥ 那裡。', best: score('note.best', '分') },
   { id: 'tower',       title: '疊疊塔',     cat: '反應', desc: '點一下放下滑動的樓層，對得越準蓋得越高。', best: score('tower.best', '層') },
   { id: 'snake',       title: '掌機貪食蛇', cat: '反應', desc: '滑動轉彎，每吃五顆出現限時大餌。', best: score('snake.best', '分') },
   { id: 'mole',        title: '草皮打地鼠', cat: '反應', desc: '45 秒一局，金色地鼠多給分，炸彈別敲。', best: score('mole.best', '分') },
@@ -593,10 +593,10 @@ const GAMES = [
   { id: 'reflex', badge: 'new', since: '2026-11-11', title: '紅綠燈反應王', cat: '反應', desc: '一變綠燈馬上點，五回合比反應，偷跑 0 分。', best: score('reflex.best', '分') },
   { id: 'dance', badge: 'new', since: '2026-11-16', title: '夜市跳舞機', cat: '反應', desc: '3D 跳舞機，箭頭碰到判定線時按對方向，三首原創曲三種難度。', best: score('dance.best', '分') },
   { id: 'takoyaki', badge: 'new', since: '2026-11-20', title: '夜市章魚燒', cat: '反應', desc: '一盤 12 顆同時烤，倒麵糊、放章魚、金黃時翻面，60 秒衝分數。', best: score('takoyaki.best', '分') },
-  { id: 'lunch', badge: 'new', since: '2026-12-02', title: '營養午餐打菜', cat: '反應', desc: '當一天打菜股長！按住菜盆控制份量，照同學要的少、正常、多打進餐盤。', best: score('lunch.best', '分') },
-  { id: 'jumprope', badge: 'new', since: '2026-12-02', title: '跳繩大會', cat: '反應', desc: '同學甩長繩，繩子快到腳下就點一下跳！越跳越快，跳越多越多同學加入。', best: score('jumprope.best', '下') },
-  { id: 'mutou', badge: 'new', since: '2026-12-02', title: '一二三木頭人', cat: '反應', desc: '老師唸完「木頭人」就轉頭！按住往前走、及時停住，拍到老師的肩膀過關。', best: score('mutou.best', '分') },
-  { id: 'icecream', badge: 'new', since: '2026-12-02', title: '土耳其冰淇淋', cat: '反應', desc: '老闆一直耍你！甜筒正著、有冰淇淋、停在光圈裡才是真的，看準了一把接住。', best: score('icecream.best', '分') },
+  { id: 'lunch', badge: 'new', since: '2026-12-03', title: '營養午餐打菜', cat: '反應', desc: '當一天打菜股長！按住菜盆控制份量，照同學要的少、正常、多打進餐盤。', best: score('lunch.best', '分') },
+  { id: 'jumprope', badge: 'new', since: '2026-12-05', title: '跳繩大會', cat: '反應', desc: '同學甩長繩，繩子快到腳下就點一下跳！越跳越快，跳越多越多同學加入。', best: score('jumprope.best', '下') },
+  { id: 'mutou', badge: 'new', since: '2026-12-07', title: '一二三木頭人', cat: '反應', desc: '老師唸完「木頭人」就轉頭！按住往前走、及時停住，拍到老師的肩膀過關。', best: score('mutou.best', '分') },
+  { id: 'icecream', badge: 'new', since: '2026-12-10', title: '土耳其冰淇淋', cat: '反應', desc: '老闆一直耍你！甜筒正著、有冰淇淋、停在光圈裡才是真的，看準了一把接住。', best: score('icecream.best', '分') },
   { id: 'ringtoss',    title: '夜市套圈圈', cat: '動作', desc: '往下拉再放開丟竹圈，整個套住獎品才算。', best: score('ringtoss.best', '分') },
   { id: 'balloon', badge: 'new', since: '2026-11-11', title: '夜市射氣球', cat: '動作', desc: '點氣球開槍，連擊加倍，金氣球加時間，炸彈別碰。', best: score('balloon.best', '分') },
   { id: 'claw', badge: 'up', since: '2026-11-14', title: '夜市夾娃娃', cat: '動作', desc: '點一下移動、再點一下下爪，對得越準抓得越牢。', best: score('claw.best', '分') },
@@ -604,14 +604,17 @@ const GAMES = [
   { id: 'hoop', badge: 'new', since: '2026-11-17', title: '夜市投籃機', cat: '動作', desc: '3D 投籃機，往上滑把球投進籃框，60 秒內越後面分數越高。', best: score('hoop.best', '分') },
   { id: 'survivor', badge: 'new', since: '2026-11-18', title: '夜市小兵倖存者', cat: '動作', desc: '只要走位，武器自動攻擊，撐過五分鐘打倒老鼠王。', best: score('survivor.best', '分') },
   { id: 'bigfish', badge: 'new', since: '2026-11-19', title: '夜市大魚吃小魚', cat: '動作', desc: '金魚池裡吃小魚長大，躲開大魚和紙網，看你能長多大。', best: score('bigfish.best', '分') },
-  { id: 'dodgeball', badge: 'new', since: '2026-12-02', title: '下課躲避球', cat: '動作', desc: '你是內場最後一個人！拖曳閃躲外場同學的球，看準時機接球加大分。', best: score('dodgeball.best', '分') },
-  { id: 'bread', badge: 'new', since: '2026-12-02', title: '福利社搶麵包', cat: '動作', desc: '下課衝福利社！滑動換線閃過同學和老師、跳過水桶，搶在麵包賣完前到達。', best: score('bread.best', '分') },
+  { id: 'dodgeball', badge: 'new', since: '2026-12-04', title: '下課躲避球', cat: '動作', desc: '你是內場最後一個人！拖曳閃躲外場同學的球，看準時機接球加大分。', best: score('dodgeball.best', '分') },
+  { id: 'bread', badge: 'new', since: '2026-12-08', title: '福利社搶麵包', cat: '動作', desc: '下課衝福利社！滑動換線閃過同學和老師、跳過水桶，搶在麵包賣完前到達。', best: score('bread.best', '分') },
   { id: 'bricks', badge: 'up', since: '2026-11-15', title: '套色打磚塊', cat: '動作', desc: '打磚塊加特殊磚與印刷機 Boss，七種道具輪流掉。', best: score('riso.best', '分') },
-  { id: 'sweep', badge: 'new', since: '2026-12-02', title: '掃地大作戰', cat: '動作', desc: '打掃時間到！拖曳走路，用掃把把落葉推進畚箕，小心起風和被搬走的畚箕。', best: score('sweep.best', '分') },
+  { id: 'sweep', badge: 'new', since: '2026-12-11', title: '掃地大作戰', cat: '動作', desc: '打掃時間到！拖曳走路，用掃把把落葉推進畚箕，小心起風和被搬走的畚箕。', best: score('sweep.best', '分') },
   { id: 'stardust',    title: '星塵防線',   cat: '動作', desc: '拖曳移動、自動開火，撐到母艦出現。', best: score('stardust.best', '分') },
   { id: 'plane',       title: '筆記本紙飛機', cat: '動作', desc: '點一下往上飄，從鉛筆之間的縫鑽過去。', best: score('plane.best', '枝') },
   { id: 'rooftop',     title: '屋頂貓',     cat: '動作', desc: '黑貓在公寓頂樓間跑酷，空中可以再跳一次。', best: score('roofcat.best', '分') },
 ];
+// 新遊戲依 since 日期在台北時間凌晨 00:02 自動上架：還沒到時間的不顯示，網址直接開也會回大廳
+const released = g => !g.since || Date.now() >= Date.parse(g.since + 'T00:02:00+08:00');
+const GAMES = ALL_GAMES.filter(released);
 /* 卡片左上角標記：badge 'new' 新遊戲（紅）、'up' 改版（藍）；since 起算 BADGE_DAYS 天後自動消失
    星芒頂點用公式算（外圈、內圈交替），要改尖角數或尖銳度只改 SPIKES / OUTER / INNER */
 const SPIKES = 12, OUTER = 22, INNER = 18.5;
@@ -663,7 +666,7 @@ function renderShelves() {
     const grid = sec.querySelector('.grid');
     for (const g of list) {
       const a = document.createElement('a');
-      a.className = 'card'; a.href = '#' + g.id; a.dataset.id = g.id;
+      a.className = 'card'; a.href = '#' + g.id; a.dataset.id = g.id; a.dataset.since = g.since || '';
       a.innerHTML = `${badgeOf(g)}<span class="thumb"><img src="thumbs/${g.id}.jpg" alt="${g.title}的遊戲畫面" width="300" height="400" loading="lazy" decoding="async"></span>
         <span class="name">${g.title}</span><span class="desc">${g.desc}</span>
         <span class="top"><span>第一名</span><b class="none">載入中…</b></span>
@@ -1359,7 +1362,7 @@ function handleEvents(evs) {
 addEventListener('hashchange', () => { if (!currentGameId()) { P.refreshDay(); renderMe(); setTimeout(celebrate, 300); } });
 
 P.subscribe(renderMe);
-const gameList = [...document.querySelectorAll('.card[data-id]')].map(a => ({ id: a.dataset.id, title: a.querySelector('.name').textContent, cat: a.closest('.shelf').dataset.cat }));
+const gameList = [...document.querySelectorAll('.card[data-id]')].map(a => ({ id: a.dataset.id, title: a.querySelector('.name').textContent, cat: a.closest('.shelf').dataset.cat, since: a.dataset.since }));
 P.init({ games: gameList, fmt }).then(evs => { handleEvents(evs); loadArena(); }).catch(e => {
   console.warn('攤主資料暫時連不上', e);
   $('me-bar').classList.add('offline'); $('task-btn').hidden = true;          // 本週排行照樣能看（讀榜不用登入）

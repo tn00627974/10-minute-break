@@ -153,7 +153,8 @@ const MOCK_NEWS = [
 export async function getNews(n = 20) {
   if (isMock) return MOCK_NEWS.slice(0, n);
   const { F, db } = await firestore();
-  const q = F.query(F.collection(db, 'news'), F.orderBy('date', 'desc'), F.limit(n));
+  // 只抓已經到發布時間的消息：未來日期的公告可以先寫好，時間到才出現
+  const q = F.query(F.collection(db, 'news'), F.where('date', '<=', F.Timestamp.now()), F.orderBy('date', 'desc'), F.limit(n));
   return (await F.getDocs(q)).docs.map(d => {
     const x = d.data(), t = x.date?.toDate?.() ?? new Date(x.date);
     return { version: x.version || d.id, date: t.toLocaleDateString('sv-SE'), items: x.items || [] };   // sv-SE = 本地時區的 YYYY-MM-DD
