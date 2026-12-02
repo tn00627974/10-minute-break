@@ -24,7 +24,8 @@ export const GOALS = {
   lunch:    [800, 2000],     // 營養午餐打菜（分）← 猜的，上線後再調
   dodgeball: [300, 1000],    // 下課躲避球（分）← 猜的，上線後再調
   jumprope: [30, 80],        // 跳繩大會（下）← 猜的，上線後再調
-  chalkmath: [600, 1500]     // 黑板速算（分）← 猜的，上線後再調
+  chalkmath: [600, 1500],    // 黑板速算（分）← 猜的，上線後再調
+  mutou:    [300, 1200]      // 一二三木頭人（分）← 猜的，上線後再調
 };
 const needOf = lv => 100 + 20 * lv;                          // 從 lv 升到 lv+1 需要的夜市券
 export function levelOf(xp) {
