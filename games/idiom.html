@@ -87,7 +87,7 @@ button:focus-visible{outline:3px solid #ffe6a3;outline-offset:2px}
 <header class="hud">
   <div class="brand">成語猜一猜</div>
   <button class="mode" id="m-daily" type="button" aria-pressed="true">每日一題</button>
-  <button class="mode" id="m-free" type="button" aria-pressed="false">練習</button>
+  <button class="mode" id="m-free" type="button" aria-pressed="false">挑戰</button>
 </header>
 <main>
   <div class="hud" style="justify-content:space-between">
@@ -109,7 +109,7 @@ button:focus-visible{outline:3px solid #ffe6a3;outline-offset:2px}
   <p class="mean" id="c-mean"></p>
   <div><span class="score" id="c-score"></span> <span class="sub" id="c-sub"></span></div>
   <div class="sub" id="c-next"></div>
-  <div class="btns"><button id="c-share" type="button">複製結果</button><button class="main" id="c-free" type="button">練習一題</button><button id="c-close" type="button">看看棋盤</button></div>
+  <div class="btns"><button id="c-share" type="button">複製結果</button><button class="main" id="c-free" type="button">再挑戰一題</button><button id="c-close" type="button">看看棋盤</button></div>
 </div></div>
 
 <script>
@@ -169,6 +169,15 @@ const scoreOf = (n, secs) => (n ? (7 - n) * 1000 + Math.max(0, 300 - Math.round(
 /* ---------- 狀態 ---------- */
 let mode = 'daily', g = null;                  // g = 這一局：{ ans, mean, tiles, rows: [[字…]], res: [[結果…]], cur: [], done, win, start, date }
 let streak = store.get('idiom.streak', { last: '', days: 0 }), best = store.get('idiom.best', 0);
+let run = store.get('idiom.run', 0);            // 挑戰模式連續答對幾題（答錯歸零）
+// 挑戰出題：避開今天的每日一題（免得先被爆雷）和最近 40 題，不會一直遇到同一題
+function pickChallenge() {
+  const daily = BANK[dailyIndex(dayKey())][0], recent = store.get('idiom.recent', []);
+  const pool = BANK.filter(([w]) => w !== daily && !recent.includes(w));
+  const pick = (pool.length ? pool : BANK.filter(([w]) => w !== daily))[Math.floor(Math.random() * (pool.length || BANK.length - 1))];
+  store.set('idiom.recent', [pick[0], ...recent].slice(0, 40));
+  return pick;
+}
 function newGame(m) {
   mode = m;
   if (m === 'daily') {
@@ -177,7 +186,7 @@ function newGame(m) {
     g = saved && saved.date === date && saved.ans === ans ? { ...saved, mean } :
       { date, ans, mean, tiles: makeTiles(ans, rng('idiom-tiles-' + date)), rows: [], res: [], done: false, win: false, start: 0, score: 0 };
   } else {
-    const [ans, mean] = BANK[Math.floor(Math.random() * BANK.length)];
+    const [ans, mean] = pickChallenge();
     g = { ans, mean, tiles: makeTiles(ans, Math.random), rows: [], res: [], done: false, win: false, start: 0, score: 0 };
   }
   g.cur = [];
@@ -202,7 +211,7 @@ function fitCells() {                                             // 依螢幕�
   document.documentElement.style.setProperty('--tile', tile + 'px');
 }
 function render(animRow = -1) {
-  $('info').textContent = mode === 'daily' ? `第 ${dayNo(g.date) - dayNo('2026-12-01') + 1} 題・${g.date.slice(5).replace('-', '/')}` : '練習（不計分）';
+  $('info').textContent = mode === 'daily' ? `第 ${dayNo(g.date) - dayNo('2026-12-01') + 1} 題・${g.date.slice(5).replace('-', '/')}` : `挑戰模式・連續答對 ${run} 題`;
   $('streak').textContent = streak.days; $('best').textContent = best.toLocaleString();
   const sheet = $('sheet'); sheet.innerHTML = '';
   for (let r = 0; r < ROWS; r++) {
@@ -263,15 +272,18 @@ function finish(win) {
       store.set('idiom.streak', streak);
       if (g.score > best) { best = g.score; store.set('idiom.best', best); }
     } else { streak = { last: '', days: 0 }; store.set('idiom.streak', streak); }
-    try { parent.postMessage({ type: 'arcade:score', game: GAME, score: g.score }, '*'); } catch (e) {}   // 交給大廳上傳排行榜（只有每日一題）
+  } else {                                                       // 挑戰模式：可以一直換新題，每題都計分
+    run = win ? run + 1 : 0; store.set('idiom.run', run);
+    if (g.score > best) { best = g.score; store.set('idiom.best', best); }
   }
+  try { parent.postMessage({ type: 'arcade:score', game: GAME, score: g.score }, '*'); } catch (e) {}   // 每日一題和挑戰都交給大廳上傳排行榜
   setTimeout(() => { win && [0, 1, 2].forEach(i => setTimeout(() => tone([523, 659, 784][i], .15), i * 120)); showCard(); }, 1300);
 }
 function showCard() {
   $('c-title').textContent = g.win ? (g.rows.length <= 2 ? '太厲害了！' : '答對了！') : '可惜，答案是';
   $('c-word').textContent = g.ans; $('c-mean').textContent = g.mean;
-  $('c-score').textContent = mode === 'daily' ? g.score.toLocaleString() + ' 分' : '';
-  $('c-sub').textContent = g.win ? `第 ${g.rows.length} 次猜中` + (mode === 'free' ? '（練習不計分）' : '') : (mode === 'free' ? '練習不計分' : '');
+  $('c-score').textContent = g.score.toLocaleString() + ' 分';
+  $('c-sub').textContent = (g.win ? `第 ${g.rows.length} 次猜中` : '') + (mode === 'free' ? `${g.win ? '・' : ''}挑戰連續答對 ${run} 題` : '');
   $('c-share').hidden = mode !== 'daily';
   tickNext(); $('card').hidden = false; $('c-free').focus();
 }
