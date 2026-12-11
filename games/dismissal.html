@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>放學路隊</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<style>
+/* 版面：從上往下看操場，路隊沿箭頭方向直直走出去 */
+:root{--paper:#fff8e6;--ink:#2a2a2a;--text:#f6f3ea;--muted:#d7d0c0;--red:#e0483e;--ok:#3fa46a;--gold:#ffd23f;--accent:#e0712c;--accent2:#99441a;
+  --display:"Chiron GoRound TC","Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color-scheme:dark}
+html{height:100%;box-sizing:border-box;background:#18220f}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{height:100%;margin:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px 12px;
+  background:radial-gradient(120% 50% at 50% 0%,#5a7a3a,#18220f 70%);color:var(--text);font-family:var(--display);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.hud{width:100%;max-width:560px;display:flex;align-items:center;gap:12px}
+.brand{flex:1;min-width:0;font-weight:900;font-size:1.05rem;letter-spacing:.06em;white-space:nowrap}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.stat span{font-size:.64rem;color:var(--muted);letter-spacing:.12em}
+.stat b{font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.lives{color:#ff6b6b;letter-spacing:.05em}
+.stage{position:relative;flex:1;min-height:0;width:100%;max-width:560px;border-radius:14px;overflow:hidden;touch-action:none;background:linear-gradient(#bfe3a6,#8cc070);box-shadow:0 0 0 1px rgba(255,255,255,.15),0 20px 50px rgba(0,0,0,.5)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pill{position:absolute;padding:4px 10px;border-radius:999px;background:rgba(20,20,24,.72);font-weight:900;font-size:.85rem}
+.pill.l{left:10px;top:10px;color:var(--gold)}.pill.r{right:10px;top:10px;font-variant-numeric:tabular-nums}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:1rem;white-space:nowrap;text-shadow:0 2px 3px #000;animation:pop .9s ease-out forwards}
+.pop.perfect{color:var(--gold);font-size:1.15rem}.pop.ok{color:#fff}.pop.bad{color:#ff8a80;font-size:1.15rem}
+@keyframes pop{0%{transform:translate(-50%,-30%) scale(.7);opacity:0}20%{transform:translate(-50%,-60%) scale(1.05);opacity:1}100%{transform:translate(-50%,-150%);opacity:0}}
+.hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:.8rem;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
+.banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:7px 18px;border-radius:999px;background:var(--accent);color:#fff;font-weight:900;font-size:1.05rem;white-space:nowrap;animation:fade 1.7s ease-out forwards;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+@keyframes fade{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+.flash{position:absolute;inset:0;background:rgba(224,72,62,.35);animation:flash .35s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+.overlay{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%) rotate(-1deg);z-index:5;padding:18px 16px 14px;background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;max-height:94%;overflow:auto}
+.overlay h1{margin:0;font-weight:900;font-size:1.4rem;color:var(--accent)}
+.overlay p{margin:0;font-size:.92rem;line-height:1.7}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.steps div{background:#f1e9d2;border-radius:8px;padding:6px 3px;font-size:.76rem;line-height:1.4}
+.steps b{display:block;font-size:1rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:#f1e9d2;border-radius:6px;padding:4px 2px}.stats b{display:block;font-size:1.05rem}.stats span{font-size:.68rem;color:#6b5f48}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{appearance:none;border:0;border-radius:8px;background:var(--accent);color:#fff;font:900 1rem var(--display);padding:10px 20px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 var(--accent2)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--accent2)}
+.keys{font-size:.8rem;color:#6b5f48}
+.rec{color:var(--red);font-weight:900}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+.low{color:#ff6b6b;animation:blink .5s steps(2) infinite}@keyframes blink{50%{opacity:.4}}
+.banner{top:22%}
+
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">放學路隊</div>
+  <div class="stat"><span>時間</span><b id="time">60</b></div>
+  <div class="stat"><span>分數</span><b id="score">0</b></div>
+  <div class="stat"><span>最高</span><b id="best">0</b></div>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl"></canvas>
+  <div class="layer" id="layer">
+    <div class="pill l" id="lv">第 1 班</div>
+    <div class="pill r" id="mv"></div>
+  </div>
+  <section class="overlay" id="overlay">
+    <h1 id="ov-title">放學路隊</h1>
+    <div id="ov-text">
+      <p>放學囉！每一隊同學都朝小黃帽的帽簷方向走，前面沒人擋才走得出去。點對順序，讓全班走出操場！</p>
+      <div class="steps"><div><b>點路隊</b>整隊往前<br>直直走</div><div><b>被擋住</b>撞到退回<br>扣 5 秒</div><div><b>連續點對</b>倍率一直加<br>最多 ×3</div></div>
+      <p>每清空一班加 12 秒。看清楚誰擋誰，又快又準分數最高。</p>
+    </div>
+    <div class="row"><button class="btn" id="ov-btn">開始放學</button><span class="keys">電腦：滑鼠點路隊</span></div>
+  </section>
+</main>
+<script>
+(() => {
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const stage = $('stage'), layer = $('layer'), ov = $('overlay'), cv = $('gl'), g = cv.getContext('2d');
+let actx = null;
+function tone(f1, f2 = f1, dur = .1, type = 'triangle', vol = .05, delay = 0) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), gn = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+const chime = (notes = [660, 880, 1175], gap = .07) => notes.forEach((f, n) => tone(f, undefined, .12, 'triangle', .05, n * gap));
+const FONT = '"Chiron GoRound TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+// 固定種子的亂數：每個人玩到的第 N 關都一樣
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const shuffle = (a, r = Math.random) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+const dayNo = k => Math.round(Date.parse(k + 'T12:00:00Z') / 864e5);
+// 畫布跟著舞台大小，處理高解析度螢幕
+let VW = 1, VH = 1, DPR = 1;
+function fit2d() { const r = cv.getBoundingClientRect(); if (!r.width) return false; VW = r.width; VH = r.height; DPR = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0); return true; }
+function pop(x, y, text, cls = 'ok', ms = 900) { const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function banner(text, ms = 1700) { const d = document.createElement('div'); d.className = 'banner'; d.textContent = text; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const postScore = (game, score) => { try { parent.postMessage({ type: 'arcade:score', game, score }, '*'); } catch (e) {} };   // 交給大廳上傳排行榜
+function gameOver(title, statsHtml, btn = '再玩一次') {
+  ov.hidden = false; $('ov-title').textContent = title; $('ov-text').innerHTML = statsHtml; $('ov-btn').textContent = btn;
+}
+const statsGrid = items => `<div class="stats">${items.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+
+
+/* ---------- 規則數值（見 放學路隊-GDD.md，皆待試玩調整） ---------- */
+const GAME = 'dismissal', START_T = 60, CLEAR_T = 12, MISS_T = 5;
+const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];                    // 上右下左（dx, dy）
+const PACK = ['#e0483e', '#3b82c4', '#3fa46a', '#f2a11f', '#9b6cc4', '#e46aa0', '#2bb3b1'];
+const sizeFor = lv => lv <= 1 ? 5 : lv <= 3 ? 6 : lv <= 6 ? 7 : 8;
+const maxLen = lv => lv <= 3 ? 2 : 3;
+
+/* ---------- 關卡：反向建構，照「最後走→最先走」的順序擺 ---------- */
+// 新擺的隊伍比之前擺的早離開，所以它前方只要避開之前擺的隊伍
+function genLevel(lv) {
+  const N = sizeFor(lv), R = rng(lv * 4421 + 9), occ = new Int16Array(N * N).fill(-1), lines = [];
+  const target = N * N * (lv <= 1 ? .6 : .82); let cells = 0;
+  for (let tries = 0; tries < 6000 && cells < target; tries++) {
+    const len = 1 + Math.floor(R() * maxLen(lv)), d = Math.floor(R() * 4), [dx, dy] = DIRS[d];
+    const hx = Math.floor(R() * N), hy = Math.floor(R() * N), body = [];
+    for (let k = 0; k < len; k++) body.push([hx - dx * k, hy - dy * k]);
+    if (body.some(([x, y]) => x < 0 || y < 0 || x >= N || y >= N || occ[y * N + x] >= 0)) continue;
+    let ok = true; for (let x = hx + dx, y = hy + dy; x >= 0 && y >= 0 && x < N && y < N; x += dx, y += dy) if (occ[y * N + x] >= 0) { ok = false; break; }
+    if (!ok) continue;
+    body.forEach(([x, y]) => { occ[y * N + x] = lines.length; });
+    lines.push({ d, body, col: PACK[Math.floor(R() * PACK.length)], out: false }); cells += len;
+  }
+  return { N, lines, cells };
+}
+const occOf = L => { const o = new Int16Array(L.N * L.N).fill(-1); L.lines.forEach((l, i) => { if (!l.out) l.body.forEach(([x, y]) => { o[y * L.N + x] = i; }); }); return o; };
+// 前方第一個擋路的距離（0＝沒有擋，可以走）
+function blockedAt(L, i, occ = occOf(L)) {
+  const l = L.lines[i], [dx, dy] = DIRS[l.d], [hx, hy] = l.body[0];
+  for (let k = 1, x = hx + dx, y = hy + dy; x >= 0 && y >= 0 && x < L.N && y < L.N; k++, x += dx, y += dy) if (occ[y * L.N + x] >= 0) return k;
+  return 0;
+}
+
+/* ---------- 狀態 ---------- */
+let state = 'ready', lv = 1, L = null, moving = [], time = START_T, score = 0, combo = 0, bestCombo = 0, miss = 0, done = 0, kids = 0, pause = 0;
+let best = store.get('dismissal.best', 0);
+$('best').textContent = best;
+const mult = () => 1 + Math.min(combo, 20) * .1;
+const hud = () => {
+  $('time').textContent = Math.ceil(time); $('time').classList.toggle('low', time < 10 && state === 'play');
+  $('score').textContent = score; $('lv').textContent = `第 ${lv} 班`; $('mv').textContent = `連續 ${combo}・×${mult().toFixed(1)}`;
+};
+function loadLevel() { L = genLevel(lv); moving = []; layout(); hud(); }
+
+/* ---------- 版面 ---------- */
+let S = 50, ox = 0, oy = 0;
+function layout() { if (!fit2d() || !L) return; S = Math.min(62, (VW - 30) / L.N, (VH - 90) / L.N); ox = (VW - S * L.N) / 2; oy = (VH - S * L.N) / 2 + 12; }
+
+/* ---------- 畫圖：從上往下看的小學生（黃色小帽，帽簷朝前進方向） ---------- */
+function drawKid(x, y, d, col, alpha = 1) {
+  const r = S * .36, a = [ -Math.PI / 2, 0, Math.PI / 2, Math.PI ][d];
+  g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(a);
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(2, 3, r * 1.05, r * .95, 0, 0, 7); g.fill();
+  g.fillStyle = col; rrect(-r * 1.05, -r * .62, r * .7, r * 1.24, 5); g.fill();                  // 書包（在背後）
+  g.fillStyle = '#f7f4ee'; g.beginPath(); g.ellipse(-r * .1, 0, r * .55, r * .95, 0, 0, 7); g.fill();   // 肩膀
+  g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(r * .12, 0, r * .55, 0, 7); g.fill();              // 小黃帽
+  g.fillStyle = '#e89a00'; g.beginPath(); g.ellipse(r * .58, 0, r * .4, r * .5, 0, -Math.PI / 2, Math.PI / 2); g.fill();  // 帽簷（深一點，看得出方向）
+  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1.5; g.beginPath(); g.arc(r * .12, 0, r * .55, 0, 7); g.stroke();
+  g.restore();
+}
+function drawLine(i, off = 0, alpha = 1) {
+  const l = L.lines[i], [dx, dy] = DIRS[l.d], cx = ([x]) => ox + (x + .5 + dx * off) * S, cy = ([, y]) => oy + (y + .5 + dy * off) * S;
+  const h = l.body[0], t = l.body[l.body.length - 1];
+  g.save(); g.globalAlpha = alpha * .35; g.strokeStyle = l.col; g.lineCap = 'round'; g.lineWidth = S * .7;
+  g.beginPath(); g.moveTo(cx(t), cy(t)); g.lineTo(cx(h) + dx * S * .1, cy(h) + dy * S * .1); g.stroke(); g.restore();
+  // 地上的箭頭
+  g.save(); g.globalAlpha = alpha; g.fillStyle = l.col; g.translate(cx(h) + dx * S * .44, cy(h) + dy * S * .44); g.rotate([-Math.PI / 2, 0, Math.PI / 2, Math.PI][l.d]);
+  g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(S * .14, 0); g.lineTo(-S * .07, -S * .16); g.lineTo(-S * .07, S * .16); g.closePath(); g.stroke(); g.fill(); g.restore();
+  for (let k = l.body.length - 1; k >= 0; k--) drawKid(cx(l.body[k]), cy(l.body[k]), l.d, l.col, alpha);
+}
+function draw(t) {
+  g.clearRect(0, 0, VW, VH); if (!L) return;
+  const N = L.N;
+  g.fillStyle = '#c95a3c'; rrect(ox - 10, oy - 10, N * S + 20, N * S + 20, 14); g.fill();   // 跑道紅土
+  g.fillStyle = '#e9e1cc'; g.fillRect(ox, oy, N * S, N * S);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((x + y) % 2) { g.fillStyle = '#dfd5bc'; g.fillRect(ox + x * S, oy + y * S, S, S); }
+  g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.setLineDash([8, 6]); g.strokeRect(ox - 4, oy - 4, N * S + 8, N * S + 8); g.setLineDash([]);
+  const mv = new Map(moving.map(m => [m.i, m]));
+  L.lines.forEach((l, i) => { if (l.out || mv.has(i)) return; drawLine(i); });
+  moving.forEach(m => { const fade = m.bump ? 1 : Math.max(0, Math.min(1, 1 - (m.off - m.fadeAt) / 2)); drawLine(m.i, m.off, fade); });
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.font = `900 14px ${FONT}`; g.textAlign = 'center'; g.fillText('點路隊：前面沒人擋就整隊走出去', VW / 2, oy - 22);
+}
+
+/* ---------- 操作 ---------- */
+function tapLine(i) {
+  if (state !== 'play' || pause > 0 || i < 0) return;
+  const l = L.lines[i]; if (l.out || moving.some(m => m.i === i)) return;
+  const occ = occOf(L); moving.filter(m => !m.bump).forEach(m => L.lines[m.i].body.forEach(([x, y]) => { occ[y * L.N + x] = -1; }));
+  const k = blockedAt(L, i, occ), [hx, hy] = l.body[0], p = { x: ox + (hx + .5) * S, y: oy + (hy + .5) * S };
+  if (k === 0) {
+    const [dx, dy] = DIRS[l.d], fadeAt = (dx > 0 ? L.N - hx : dx < 0 ? hx + 1 : dy > 0 ? L.N - hy : hy + 1);
+    moving.push({ i, off: 0, bump: false, fadeAt }); l.leaving = true;
+    combo++; bestCombo = Math.max(bestCombo, combo); kids += l.body.length;
+    const pts = Math.round(10 * l.body.length * mult()); score += pts; pop(p.x, p.y - S * .4, '+' + pts, combo >= 10 ? 'perfect' : 'ok');
+    tone(520 + Math.min(combo, 20) * 30, 700 + Math.min(combo, 20) * 30, .08);
+  } else {
+    moving.push({ i, off: 0, bump: true, to: k - .62, t: 0 }); combo = 0; miss++; time = Math.max(0, time - MISS_T);
+    pop(p.x, p.y - S * .4, `撞到了 −${MISS_T} 秒`, 'bad'); tone(180, 120, .2, 'square', .04);
+    const f = document.createElement('div'); f.className = 'flash'; layer.appendChild(f); setTimeout(() => f.remove(), 400);
+  }
+  hud();
+}
+function lineAt(px, py) { if (!L) return -1; const x = Math.floor((px - ox) / S), y = Math.floor((py - oy) / S); if (x < 0 || y < 0 || x >= L.N || y >= L.N) return -1; return occOf(L)[y * L.N + x]; }
+cv.addEventListener('pointerdown', e => { const b = cv.getBoundingClientRect(); tapLine(lineAt(e.clientX - b.left, e.clientY - b.top)); });
+addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && state !== 'play') { e.preventDefault(); start(); } });
+
+/* ---------- 流程 ---------- */
+function clearLevel() {
+  const pts = 100 + 20 * lv; score += pts; done++; time += CLEAR_T;
+  banner(`第 ${lv} 班放學了！ +${pts}・+${CLEAR_T} 秒`, 1300); chime([660, 880, 1175, 1568]);
+  pause = 1.2; lv++; setTimeout(() => { if (state === 'play') loadLevel(); }, 1100); hud();
+}
+function start() { ov.hidden = true; state = 'play'; lv = 1; time = START_T; score = 0; combo = 0; bestCombo = 0; miss = 0; done = 0; kids = 0; pause = 0; loadLevel(); }
+function end() {
+  state = 'over'; postScore(GAME, score);
+  const rec = score > best; if (rec) { best = score; store.set('dismissal.best', best); $('best').textContent = best; }
+  gameOver(rec && score ? '新紀錄 🎉' : '鐘響了！', `<p>送走 <b>${kids}</b> 位同學、<b>${done}</b> 班，得到 <b class="rec">${score}</b> 分。</p>` +
+    statsGrid([[done, '放學幾班'], [bestCombo, '最長連續'], [miss, '撞到'], [best, '最高紀錄']]));
+  hud();
+}
+$('ov-btn').addEventListener('click', start);
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (state === 'play') {
+    if (pause > 0) pause -= dt; else { const b0 = Math.ceil(time); time -= dt; if (time < 10 && Math.ceil(time) !== b0) tone(880, 880, .05, 'square', .03); }
+    if (time <= 0) { time = 0; end(); }
+    if (Math.floor(now / 250) !== Math.floor((now - dt * 1000) / 250)) hud();
+  }
+  if (L) {
+    moving = moving.filter(m => {
+      if (m.bump) { m.t += dt; m.off = m.t < .18 ? m.to * m.t / .18 : Math.max(0, m.to * (1 - (m.t - .18) / .22)); return m.t < .4; }
+      m.off += dt * 12; if (m.off > m.fadeAt + 2) { L.lines[m.i].out = true; return false; } return true;
+    });
+    if (state === 'play' && pause <= 0 && L.lines.every(l => l.out || l.leaving) && !moving.length) clearLevel();
+  }
+  draw(now / 1000); requestAnimationFrame(loop);
+}
+addEventListener('resize', layout);
+L = genLevel(1); layout(); hud(); requestAnimationFrame(loop);
+
+
+})();
+</script>
+</body>
+</html>

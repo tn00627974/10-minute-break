@@ -31,7 +31,8 @@ export const GOALS = {
   icecream: [500, 1500],     // 土耳其冰淇淋（分）← 猜的，上線後再調
   sweep:    [400, 1200],     // 掃地大作戰（分）← 猜的，上線後再調
   drinksort: [600, 1800],   // 手搖飲分層（分）← 猜的，上線後再調
-  pencilcase: [500, 1500]   // 鉛筆盒大塞車（分）← 猜的，上線後再調
+  pencilcase: [500, 1500],  // 鉛筆盒大塞車（分）← 猜的，上線後再調
+  dismissal: [1000, 3000]   // 放學路隊（分）← 猜的，上線後再調
 };
 const needOf = lv => 100 + 20 * lv;                          // 從 lv 升到 lv+1 需要的夜市券
 export function levelOf(xp) {
