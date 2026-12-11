@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>四個一組</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<style>
+/* 版面：16 個詞的方格，上方疊放已找到的組；下方按鈕列 */
+:root{--paper:#fff8e6;--ink:#2a2a2a;--text:#f6f3ea;--muted:#d7d0c0;--red:#e0483e;--ok:#3fa46a;--gold:#ffd23f;--accent:#5a3a8a;--accent2:#2e1a4f;
+  --display:"Chiron GoRound TC","Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color-scheme:dark}
+html{height:100%;box-sizing:border-box;background:#140e1e}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{height:100%;margin:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px 12px;
+  background:radial-gradient(120% 50% at 50% 0%,#4a3a6a,#140e1e 70%);color:var(--text);font-family:var(--display);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.hud{width:100%;max-width:560px;display:flex;align-items:center;gap:12px}
+.brand{flex:1;min-width:0;font-weight:900;font-size:1.05rem;letter-spacing:.06em;white-space:nowrap}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.stat span{font-size:.64rem;color:var(--muted);letter-spacing:.12em}
+.stat b{font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.lives{color:#ff6b6b;letter-spacing:.05em}
+.stage{position:relative;flex:1;min-height:0;width:100%;max-width:560px;border-radius:14px;overflow:hidden;touch-action:none;background:linear-gradient(#f3eefb,#e2d8f2);box-shadow:0 0 0 1px rgba(255,255,255,.15),0 20px 50px rgba(0,0,0,.5)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pill{position:absolute;padding:4px 10px;border-radius:999px;background:rgba(20,20,24,.72);font-weight:900;font-size:.85rem}
+.pill.l{left:10px;top:10px;color:var(--gold)}.pill.r{right:10px;top:10px;font-variant-numeric:tabular-nums}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:1rem;white-space:nowrap;text-shadow:0 2px 3px #000;animation:pop .9s ease-out forwards}
+.pop.perfect{color:var(--gold);font-size:1.15rem}.pop.ok{color:#fff}.pop.bad{color:#ff8a80;font-size:1.15rem}
+@keyframes pop{0%{transform:translate(-50%,-30%) scale(.7);opacity:0}20%{transform:translate(-50%,-60%) scale(1.05);opacity:1}100%{transform:translate(-50%,-150%);opacity:0}}
+.hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:.8rem;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
+.banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:7px 18px;border-radius:999px;background:var(--accent);color:#fff;font-weight:900;font-size:1.05rem;white-space:nowrap;animation:fade 1.7s ease-out forwards;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+@keyframes fade{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+.flash{position:absolute;inset:0;background:rgba(224,72,62,.35);animation:flash .35s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+.overlay{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%) rotate(-1deg);z-index:5;padding:18px 16px 14px;background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;max-height:94%;overflow:auto}
+.overlay h1{margin:0;font-weight:900;font-size:1.4rem;color:var(--accent)}
+.overlay p{margin:0;font-size:.92rem;line-height:1.7}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.steps div{background:#f1e9d2;border-radius:8px;padding:6px 3px;font-size:.76rem;line-height:1.4}
+.steps b{display:block;font-size:1rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:#f1e9d2;border-radius:6px;padding:4px 2px}.stats b{display:block;font-size:1.05rem}.stats span{font-size:.68rem;color:#6b5f48}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{appearance:none;border:0;border-radius:8px;background:var(--accent);color:#fff;font:900 1rem var(--display);padding:10px 20px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 var(--accent2)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--accent2)}
+.keys{font-size:.8rem;color:#6b5f48}
+.rec{color:var(--red);font-weight:900}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+#gl{display:none}
+.layer{pointer-events:none}
+.wrapS{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 10px 0;pointer-events:auto}
+.modes{display:flex;gap:6px}
+.mode{appearance:none;border:0;border-radius:999px;padding:7px 16px;background:rgba(255,255,255,.55);color:#5a3a1a;font:900 .9rem var(--display);cursor:pointer}
+.mode[aria-pressed="true"]{background:#c2412c;color:#fff}
+.info{font-size:.82rem;font-weight:700;color:#5a3a1a}
+.board{display:grid;border:3px solid #3a2410;border-radius:6px;overflow:hidden;touch-action:none;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.cell{position:relative;border:0 solid #3a2410;cursor:pointer}
+.cell.x::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;color:rgba(60,30,10,.45);font:900 clamp(12px,3.4vw,22px) var(--display)}
+.cell.bad{background-image:repeating-linear-gradient(45deg,rgba(224,72,62,.45) 0 6px,transparent 6px 12px)!important}
+.cell .st{position:absolute;inset:16% 14% 12%}
+.cell .st::before{content:"";position:absolute;left:-6%;right:-6%;top:0;height:44%;background:repeating-linear-gradient(90deg,#e0483e 0 20%,#fff 20% 40%);border-radius:4px 4px 9px 9px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.cell .st::after{content:"";position:absolute;left:12%;right:12%;top:44%;bottom:0;background:#8a5a34;border-radius:0 0 3px 3px;box-shadow:inset 0 -4px 0 #6a4024}
+.cell.hint .st::after{background:#c99a2e}
+.cnt{font-size:.85rem;font-weight:900;color:#5a3a1a}
+.rules{font-size:.76rem;color:#6b4a2a;text-align:center;line-height:1.5}
+.bar2{display:flex;gap:8px;margin-top:auto;margin-bottom:12px}
+.tb{appearance:none;border:0;border-radius:10px;padding:9px 14px;background:#ffd23f;color:#3a2410;font:900 .92rem var(--display);box-shadow:0 3px 0 #a8861a;cursor:pointer;min-height:42px}
+.tb.alt{background:#fff8e6;box-shadow:0 3px 0 #a89c84}
+.card{position:absolute;left:18px;right:18px;top:50%;transform:translateY(-50%) rotate(-1deg);z-index:4;background:var(--paper);color:var(--ink);border-radius:8px;padding:18px 16px 14px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:8px;text-align:center;pointer-events:auto}
+.card h2{margin:0;color:#c2412c;font-size:1.3rem}
+.card .big{font-size:2rem;font-weight:900;color:#c2412c}
+.card .sub,.card .nx{font-size:.85rem;color:#6b5f48}
+.card .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.card button{appearance:none;border:0;border-radius:8px;padding:9px 14px;font:900 .95rem var(--display);cursor:pointer;background:#f1e9d2;color:#3a2410}
+.card button.main{background:#c2412c;color:#fff;box-shadow:0 3px 0 #7e2818}
+
+.fb{display:flex;flex-direction:column;gap:6px;width:100%;max-width:460px}
+.grp{border-radius:10px;padding:7px 8px;text-align:center;color:#2a2a2a;animation:pin .35s ease-out}
+.grp b{display:block;font-size:.95rem}.grp span{font-size:.8rem}
+.grp.miss{opacity:.75;filter:saturate(.6)}
+@keyframes pin{from{transform:scale(.9);opacity:0}}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;max-width:460px}
+.grid.shake{animation:sh .35s}@keyframes sh{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.tile{appearance:none;border:0;border-radius:10px;aspect-ratio:1.25;background:#fff8e6;color:#3a2410;font-family:var(--display);font-weight:900;cursor:pointer;box-shadow:0 3px 0 #c9b88f;padding:2px;line-height:1.15;word-break:keep-all}
+.tile.on{background:#5a3a8a;color:#fff;box-shadow:0 3px 0 #2e1a4f;transform:translateY(-2px)}
+.lv{display:flex;gap:6px;align-items:center;font-size:.8rem;font-weight:700;color:#4a3a5a}
+.lv i{width:12px;height:12px;border-radius:50%;background:#d8cfe4;display:inline-block}.lv i.on{background:#5a3a8a}
+.tb:disabled{opacity:.45;cursor:default}
+.emo{font-size:1.1rem;line-height:1.25;white-space:pre}
+.toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:#2a2a2a;color:#fff;padding:8px 18px;border-radius:999px;font-weight:900;animation:fade 1.3s ease-out forwards;z-index:6}
+.mode[aria-pressed="true"]{background:#5a3a8a}
+.info{color:#4a3a5a}
+
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">四個一組</div>
+  <div class="stat"><span>時間</span><b id="time">0:00</b></div>
+  <div class="stat"><span>最高</span><b id="best">0</b></div>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl"></canvas>
+  <div class="layer" id="layer">
+    <div class="wrapS">
+      <div class="modes"><button class="mode" id="m-daily" type="button" aria-pressed="true">每日一題</button><button class="mode" id="m-ch" type="button" aria-pressed="false">挑戰</button></div>
+      <div class="info" id="info"></div>
+      <div class="fb" id="found"></div>
+      <div class="grid" id="grid"></div>
+      <div class="lv" id="lives"></div>
+      <div class="bar2"><button class="tb alt" id="b-shuf" type="button">洗牌</button><button class="tb alt" id="b-clr" type="button">取消選取</button><button class="tb" id="b-sub" type="button">送出</button></div>
+    </div>
+    <div class="card" id="card" hidden><h2 id="c-title"></h2><div class="big" id="c-score"></div><div class="emo" id="c-emo"></div><div class="sub" id="c-sub"></div><div class="nx" id="c-next"></div>
+      <div class="btns"><button id="c-share" type="button">複製結果</button><button class="main" id="c-go" type="button">來挑戰</button><button id="c-close" type="button">看看答案</button></div></div>
+  </div>
+  <section class="overlay" id="overlay">
+    <h1 id="ov-title">四個一組</h1>
+    <div id="ov-text">
+      <p>16 個詞藏著 4 組，每組 4 個詞有共同點。找出來！</p>
+      <div class="steps"><div><b>選 4 個</b>覺得是<br>同一組的詞</div><div><b>送出</b>對了就翻開<br>組名</div><div><b>錯 4 次</b>就結束</div></div>
+      <p>黃色最簡單、紫色最難（常常是文字遊戲）。選對 3 個會提示「差一個！」。每天一題大家一樣，也可以一直挑戰新題。</p>
+    </div>
+    <div class="row"><button class="btn" id="ov-btn">開始</button><span class="keys">電腦：Enter 送出</span></div>
+  </section>
+</main>
+<script>
+(() => {
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const stage = $('stage'), layer = $('layer'), ov = $('overlay'), cv = $('gl'), g = cv.getContext('2d');
+let actx = null;
+function tone(f1, f2 = f1, dur = .1, type = 'triangle', vol = .05, delay = 0) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), gn = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+const chime = (notes = [660, 880, 1175], gap = .07) => notes.forEach((f, n) => tone(f, undefined, .12, 'triangle', .05, n * gap));
+const FONT = '"Chiron GoRound TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+// 固定種子的亂數：每個人玩到的第 N 關都一樣
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const shuffle = (a, r = Math.random) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+const dayNo = k => Math.round(Date.parse(k + 'T12:00:00Z') / 864e5);
+// 畫布跟著舞台大小，處理高解析度螢幕
+let VW = 1, VH = 1, DPR = 1;
+function fit2d() { const r = cv.getBoundingClientRect(); if (!r.width) return false; VW = r.width; VH = r.height; DPR = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0); return true; }
+function pop(x, y, text, cls = 'ok', ms = 900) { const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function banner(text, ms = 1700) { const d = document.createElement('div'); d.className = 'banner'; d.textContent = text; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const postScore = (game, score) => { try { parent.postMessage({ type: 'arcade:score', game, score }, '*'); } catch (e) {} };   // 交給大廳上傳排行榜
+function gameOver(title, statsHtml, btn = '再玩一次') {
+  ov.hidden = false; $('ov-title').textContent = title; $('ov-text').innerHTML = statsHtml; $('ov-btn').textContent = btn;
+}
+const statsGrid = items => `<div class="stats">${items.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+
+
+/* ---------- 題庫（見 四個一組-GDD.md 的維護規則） ---------- */
+// lv：1 黃（簡單）、2 綠、3 藍、4 紫（文字遊戲）；no：語意會撞、不能同一題出現的組
+const BANK = [
+  { id: 'snack', lv: 1, n: '夜市小吃', w: ['臭豆腐', '蚵仔煎', '大腸包小腸', '胡椒餅', '地瓜球', '蔥油餅', '豬血糕', '割包'], no: ['chick', 'egg', 'pot'] },
+  { id: 'topping', lv: 1, n: '手搖飲配料', w: ['珍珠', '椰果', '仙草', '布丁', '芋圓', '愛玉', '寒天', '奶蓋'], no: ['black', 'ice'] },
+  { id: 'stat', lv: 1, n: '文具', w: ['橡皮擦', '立可帶', '自動筆', '圓規', '量角器', '釘書機', '螢光筆', '鉛筆盒'], no: ['class'] },
+  { id: 'fruit', lv: 1, n: '台灣水果', w: ['芭樂', '蓮霧', '芒果', '鳳梨', '荔枝', '釋迦', '木瓜', '楊桃'], no: ['animalfirst', 'ice'] },
+  { id: 'vehicle', lv: 1, n: '交通工具', w: ['捷運', '高鐵', '公車', '機車', '腳踏車', '計程車', '渡輪', '火車'], no: ['fly', 'body'] },
+  { id: 'ball', lv: 1, n: '球類運動', w: ['籃球', '棒球', '桌球', '羽球', '排球', '足球', '網球', '保齡球'], no: ['round', 'recess'] },
+  { id: 'class', lv: 1, n: '教室裡的東西', w: ['黑板', '講台', '粉筆', '板擦', '掃把', '布告欄', '電風扇', '垃圾桶'], no: ['black', 'stat', 'spin', 'plug', 'white', 'color'] },
+  { id: 'city', lv: 1, n: '台灣城市', w: ['台北', '台中', '台南', '高雄', '新竹', '嘉義', '花蓮', '台東'], no: ['mrt', 'market'] },
+  { id: 'inst', lv: 1, n: '樂器', w: ['鋼琴', '小提琴', '直笛', '口琴', '吉他', '爵士鼓', '二胡', '木琴'], no: ['subject', 'body'] },
+  { id: 'bkf', lv: 2, n: '早餐店', w: ['蛋餅', '蘿蔔糕', '鐵板麵', '飯糰', '漢堡', '奶茶', '豆漿', '燒餅'], no: ['egg', 'animalfirst', 'cvs'] },
+  { id: 'fest', lv: 2, n: '傳統節日', w: ['春節', '端午', '中秋', '元宵', '清明', '七夕', '重陽', '除夕'], no: ['duanwu', 'moon', 'round', 'num'] },
+  { id: 'duanwu', lv: 2, n: '端午節會看到', w: ['粽子', '龍舟', '香包', '雄黃酒', '立蛋', '艾草'], no: ['fest', 'egg', 'animalfirst'] },
+  { id: 'moon', lv: 2, n: '中秋節會看到', w: ['月餅', '文旦', '烤肉', '嫦娥', '玉兔', '吳剛'], no: ['fest', 'round', 'fly'] },
+  { id: 'cvs', lv: 2, n: '便利商店', w: ['茶葉蛋', '關東煮', '大亨堡', '御飯糰', '咖啡', '集點', '繳費', '寄貨'], no: ['egg', 'bkf'] },
+  { id: 'subject', lv: 2, n: '學校科目', w: ['國語', '數學', '自然', '社會', '英文', '體育', '音樂', '美勞'], no: ['inst'] },
+  { id: 'recess', lv: 2, n: '下課玩的遊戲', w: ['鬼抓人', '跳格子', '跳繩', '躲避球', '木頭人', '捉迷藏', '老鷹抓小雞', '紅綠燈'], no: ['ball', 'chick', 'color'] },
+  { id: 'xyj', lv: 2, n: '西遊記角色', w: ['孫悟空', '豬八戒', '沙悟淨', '唐三藏', '白龍馬', '牛魔王', '紅孩兒', '鐵扇公主'], no: ['animalfirst', 'white', 'color', 'sanguo'] },
+  { id: 'sanguo', lv: 2, n: '三國人物', w: ['劉備', '關羽', '張飛', '曹操', '孫權', '諸葛亮', '趙雲', '周瑜'], no: ['xyj'] },
+  { id: 'fairy', lv: 2, n: '童話故事', w: ['白雪公主', '灰姑娘', '小紅帽', '睡美人', '美人魚', '三隻小豬', '糖果屋', '醜小鴨'], no: ['white', 'num', 'color'] },
+  { id: 'market', lv: 2, n: '夜市名字', w: ['士林', '饒河', '寧夏', '逢甲', '六合', '羅東', '瑞豐', '花園'], no: ['city', 'mrt'] },
+  { id: 'mrt', lv: 2, n: '台北捷運站', w: ['西門', '中山', '忠孝復興', '市政府', '動物園', '淡水', '劍潭', '古亭'], no: ['city', 'market'] },
+  { id: 'chick', lv: 3, n: '名字有「雞」的料理', w: ['鹽酥雞', '雞排', '三杯雞', '雞肉飯', '白斬雞', '烤雞翅'], no: ['snack', 'recess', 'animalfirst', 'white'] },
+  { id: 'spin', lv: 3, n: '會轉的東西', w: ['陀螺', '風車', '摩天輪', '洗衣機', '地球', '旋轉木馬', '電風扇', '竹蜻蜓'], no: ['round', 'fly', 'plug', 'class'] },
+  { id: 'black', lv: 3, n: '黑色的東西', w: ['烏鴉', '墨汁', '煤炭', '黑芝麻', '黑輪', '頭髮'], no: ['topping', 'class', 'twanimal', 'color', 'body'] },
+  { id: 'round', lv: 3, n: '圓圓的東西', w: ['月亮', '硬幣', '湯圓', '輪胎', '披薩', '甜甜圈', '時鐘'], no: ['spin', 'ball', 'moon', 'fest'] },
+  { id: 'fly', lv: 3, n: '會飛的東西', w: ['紙飛機', '風箏', '蝴蝶', '熱氣球', '蜜蜂', '無人機', '鴿子'], no: ['spin', 'twanimal', 'vehicle', 'moon'] },
+  { id: 'cold', lv: 3, n: '冰冰涼涼', w: ['冷氣', '冰箱', '北極', '冰塊', '雪人', '冷凍庫'], no: ['ice', 'plug'] },
+  { id: 'plug', lv: 3, n: '要插電的', w: ['吹風機', '電鍋', '電視', '微波爐', '果汁機', '吸塵器'], no: ['cold', 'spin', 'class', 'pot'] },
+  { id: 'twanimal', lv: 3, n: '台灣特有動物', w: ['台灣黑熊', '帝雉', '藍鵲', '石虎', '櫻花鉤吻鮭', '梅花鹿', '穿山甲', '黑面琵鷺'], no: ['black', 'fly'] },
+  { id: 'ice', lv: 3, n: '夏天的冰品', w: ['雪花冰', '芒果冰', '紅豆牛奶冰', '冰棒', '剉冰', '豆花'], no: ['cold', 'topping', 'fruit'] },
+  { id: 'num', lv: 4, n: '數字開頭的成語', w: ['一石二鳥', '三心二意', '四面八方', '五花八門', '七上八下', '九牛一毛', '十全十美', '六神無主'], no: ['fairy', 'fest'] },
+  { id: 'animalfirst', lv: 4, n: '第一個字是動物', w: ['馬桶', '牛奶', '雞蛋', '魚丸', '狗屋', '羊毛', '龍眼', '虎牙'], no: ['chick', 'xyj', 'bkf', 'egg', 'fruit', 'duanwu', 'star', 'body'] },
+  { id: 'white', lv: 4, n: '「白」開頭', w: ['白板', '白飯', '白開水', '白菜', '白日夢', '白鷺鷥'], no: ['fairy', 'xyj', 'chick', 'class', 'color'] },
+  { id: 'egg', lv: 4, n: '「蛋」結尾', w: ['皮蛋', '鐵蛋', '荷包蛋', '滷蛋', '溫泉蛋', '恐龍蛋'], no: ['cvs', 'bkf', 'duanwu', 'animalfirst', 'snack'] },
+  { id: 'taigi', lv: 4, n: '台語常用語', w: ['歹勢', '古錐', '足讚', '好康', '水噹噹', '阿莎力', '趴趴走', '呷飽未'], no: [] },
+  { id: 'star', lv: 4, n: '星座', w: ['牡羊', '金牛', '雙子', '巨蟹', '獅子', '天秤', '天蠍', '雙魚'], no: ['animalfirst'] },
+  { id: 'pot', lv: 4, n: '有「鍋」字', w: ['火鍋', '鍋貼', '背黑鍋', '鍋巴', '砂鍋', '鴛鴦鍋'], no: ['plug', 'snack', 'black'] },
+  { id: 'color', lv: 4, n: '第一個字是顏色', w: ['紅包', '綠燈', '黃牛', '藍天', '紫菜', '金魚'], no: ['white', 'black', 'class', 'recess', 'xyj', 'fairy', 'star'] },
+  { id: 'body', lv: 4, n: '第一個字是身體部位', w: ['手機', '眼鏡', '耳機', '口罩', '牙刷', '心情'], no: ['vehicle', 'black', 'inst', 'animalfirst'] }
+];
+const LV_COL = ['', '#f2cd48', '#7fbf5a', '#6aa9dc', '#b07ad6'], LV_EMO = ['', '🟨', '🟩', '🟦', '🟪'], LV_PTS = [0, 100, 150, 200, 250];
+const GAME = 'groups', LAUNCH = '2026-12-16', LIVES = 4, qNo = d => Math.max(1, dayNo(d) - dayNo(LAUNCH) + 1);
+const okPair = (a, b) => !a.no.includes(b.id) && !b.no.includes(a.id) && !a.w.some(x => b.w.includes(x));
+// 出題：每個難度各抽一組，兩兩不能撞；每組抽 4 個詞
+function genPuzzle(seed) {
+  const R = rng(seed);
+  for (let at = 0; at < 500; at++) {
+    const pick = [1, 2, 3, 4].map(lv => { const c = BANK.filter(b => b.lv === lv); return c[Math.floor(R() * c.length)]; });
+    if (!pick.every((a, i) => pick.every((b, j) => i === j || okPair(a, b)))) continue;
+    const groups = pick.map(c => ({ id: c.id, n: c.n, lv: c.lv, w: shuffle(c.w.slice(), R).slice(0, 4) }));
+    const tiles = shuffle(groups.flatMap(gr => gr.w), R);
+    return { groups, tiles };
+  }
+}
+
+/* ---------- 狀態 ---------- */
+let mode = 'daily', Q = null, order = [], found = [], sel = new Set(), lives = LIVES, guesses = [], done = false, win = false, t = 0, date = dayKey(), started = false;
+let streak = store.get('groups.streak', 0), best = store.get('groups.best', 0);
+$('best').textContent = best;
+const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const groupOf = w => Q.groups.find(gr => gr.w.includes(w));
+const scoreNow = (st = 0) => { const base = found.reduce((a, id) => a + LV_PTS[Q.groups.find(gr => gr.id === id).lv], 0) * Math.max(0, 1 - .1 * (LIVES - lives)); return Math.round((base + (win ? Math.max(0, 300 - 2 * t) : 0)) * (1 + .1 * Math.min(st, 10))); };
+
+function newPuzzle(m) {
+  mode = m; sel = new Set(); found = []; lives = LIVES; guesses = []; done = false; win = false; t = 0; $('card').hidden = true;
+  if (m === 'daily') {
+    date = dayKey(); Q = genPuzzle(dayNo(date) * 733 + 11); order = Q.tiles.slice();
+    const sv = store.get('groups.daily', null);
+    if (sv && sv.date === date) ({ order, found, lives, guesses, done, win, t } = sv);
+  } else { Q = genPuzzle(Math.floor(Math.random() * 1e9)); order = Q.tiles.slice(); }
+  $('m-daily').setAttribute('aria-pressed', String(m === 'daily')); $('m-ch').setAttribute('aria-pressed', String(m === 'ch'));
+  render(); if (done) showCard();
+}
+const saveDaily = () => { if (mode === 'daily') store.set('groups.daily', { date, order, found, lives, guesses, done, win, t }); };
+
+/* ---------- 畫面 ---------- */
+function render() {
+  const fb = $('found'); fb.innerHTML = '';
+  const shown = done && !win ? [...found, ...Q.groups.filter(gr => !found.includes(gr.id)).map(gr => gr.id)] : found;
+  shown.forEach(id => { const gr = Q.groups.find(x => x.id === id), d = document.createElement('div'); d.className = 'grp' + (found.includes(id) ? '' : ' miss'); d.style.background = LV_COL[gr.lv]; d.innerHTML = `<b>${gr.n}</b><span>${gr.w.join('、')}</span>`; fb.appendChild(d); });
+  const gd = $('grid'); gd.innerHTML = '';
+  order.filter(w => !shown.some(id => Q.groups.find(x => x.id === id).w.includes(w))).forEach(w => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tile' + (sel.has(w) ? ' on' : ''); b.textContent = w;
+    b.style.fontSize = w.length >= 5 ? 'clamp(.7rem,3.2vw,.92rem)' : w.length === 4 ? 'clamp(.8rem,3.7vw,1.05rem)' : 'clamp(.95rem,4.4vw,1.2rem)';
+    b.addEventListener('click', () => toggle(w)); gd.appendChild(b);
+  });
+  $('lives').innerHTML = '剩下機會 ' + '<i class="on"></i>'.repeat(lives) + '<i></i>'.repeat(LIVES - lives);
+  $('info').textContent = mode === 'daily' ? `每日一題・第 ${qNo(date)} 題・${date.slice(5).replace('-', '/')}` : `挑戰・連續全對 ${streak} 題`;
+  $('b-sub').disabled = sel.size !== 4 || done; $('b-clr').disabled = !sel.size || done; $('b-shuf').disabled = done;
+  $('time').textContent = fmtT(t);
+}
+function toggle(w) { if (done || !started) return; if (sel.has(w)) sel.delete(w); else if (sel.size < 4) sel.add(w); tone(sel.has(w) ? 620 : 480, undefined, .05); render(); }
+function submit() {
+  if (sel.size !== 4 || done) return;
+  const ws = [...sel], key = ws.slice().sort().join();
+  if (guesses.some(gs => gs.slice().sort().join() === key)) { toast('這組猜過了'); return; }
+  guesses.push(ws);
+  const cnt = {}; ws.forEach(w => { const gr = groupOf(w); cnt[gr.id] = (cnt[gr.id] || 0) + 1; });
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+  if (top[1] === 4) {
+    found.push(top[0]); sel = new Set(); chime([660, 880, 1175]);
+    if (found.length === 4) { win = true; finish(); }
+  } else {
+    lives--; tone(220, 160, .25, 'square', .04); shakeSel();
+    toast(top[1] === 3 ? '差一個！' : '不是同一組');
+    if (lives <= 0) finish();
+  }
+  saveDaily(); render();
+}
+function shakeSel() { $('grid').classList.remove('shake'); void $('grid').offsetWidth; $('grid').classList.add('shake'); }
+function toast(s) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = s; layer.appendChild(d); setTimeout(() => d.remove(), 1300); }
+$('b-sub').addEventListener('click', submit);
+$('b-clr').addEventListener('click', () => { sel = new Set(); render(); });
+$('b-shuf').addEventListener('click', () => { order = shuffle(order.slice()); saveDaily(); render(); });
+$('m-daily').addEventListener('click', () => { if (started) newPuzzle('daily'); });
+$('m-ch').addEventListener('click', () => { if (started) newPuzzle('ch'); });
+
+/* ---------- 結束與分享 ---------- */
+function finish() {
+  done = true; const st = mode === 'ch' ? streak : 0, sc = scoreNow(st);
+  if (mode === 'ch') { streak = win ? streak + 1 : 0; store.set('groups.streak', streak); }
+  if (sc > 0) postScore(GAME, sc);
+  if (sc > best) { best = sc; store.set('groups.best', best); $('best').textContent = best; }
+  saveDaily(); if (win) chime([660, 880, 1175, 1568]);
+  setTimeout(() => showCard(sc), 500);
+}
+function showCard(sc) {
+  if (sc == null) sc = scoreNow(0);
+  $('c-title').textContent = win ? (lives === LIVES ? '全對，一次都沒錯！' : '四組都找到了！') : '機會用完了';
+  $('c-score').textContent = sc.toLocaleString() + ' 分';
+  $('c-sub').textContent = `用時 ${fmtT(t)}・錯 ${LIVES - lives} 次` + (mode === 'ch' ? `・連續全對 ${streak} 題` : '');
+  $('c-emo').textContent = guesses.map(gs => gs.map(w => LV_EMO[groupOf(w).lv]).join('')).join('\n');
+  $('c-share').hidden = mode !== 'daily'; $('c-next').hidden = mode !== 'daily'; $('c-go').textContent = mode === 'daily' ? '來挑戰' : '下一題';
+  $('card').hidden = false; tick();
+}
+function tick() {
+  if ($('card').hidden || mode !== 'daily') return;
+  const now = Date.now(), end = Date.parse(dayKey(now) + 'T00:00:00+08:00') + 864e5, s = Math.max(0, Math.floor((end - now) / 1000));
+  $('c-next').textContent = `下一題倒數 ${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  setTimeout(tick, 1000);
+}
+$('c-go').addEventListener('click', () => newPuzzle('ch'));
+$('c-close').addEventListener('click', () => { $('card').hidden = true; });
+$('c-share').addEventListener('click', async () => {
+  const txt = `四個一組 第 ${qNo(date)} 題 ${date.slice(5).replace('-', '/')}\n${$('c-emo').textContent}\n${scoreNow(0)} 分`;
+  let ok = false; try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
+  $('c-share').textContent = ok ? '已複製 ✓' : '複製失敗'; setTimeout(() => { $('c-share').textContent = '複製結果'; }, 1600);
+});
+addEventListener('keydown', e => { if (e.key === 'Enter') { if (!started) { e.preventDefault(); start(); } else submit(); } });
+
+/* ---------- 計時與開始 ---------- */
+function start() { ov.hidden = true; started = true; newPuzzle('daily'); }
+$('ov-btn').addEventListener('click', start);
+let last = performance.now(), saveT = 0;
+function loop(now) {
+  const dt = Math.min(.25, (now - last) / 1000); last = now;
+  if (started && !done && !document.hidden) { t += dt; saveT += dt; if (saveT > 2) { saveT = 0; saveDaily(); } $('time').textContent = fmtT(t); }
+  requestAnimationFrame(loop);
+}
+Q = genPuzzle(dayNo(date) * 733 + 11); order = Q.tiles.slice(); render(); requestAnimationFrame(loop);
+
+
+})();
+</script>
+</body>
+</html>
