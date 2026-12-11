@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>鉛筆盒大塞車</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<style>
+/* 版面：從上往下看打開的鉛筆盒 6×6，邊上有彩色出口；文具只能順著長邊滑 */
+:root{--paper:#fff8e6;--ink:#2a2a2a;--text:#f6f3ea;--muted:#d7d0c0;--red:#e0483e;--ok:#3fa46a;--gold:#ffd23f;--accent:#3b6fb6;--accent2:#22487e;
+  --display:"Chiron GoRound TC","Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color-scheme:dark}
+html{height:100%;box-sizing:border-box;background:#161d2c}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{height:100%;margin:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px 12px;
+  background:radial-gradient(120% 50% at 50% 0%,#4a5f86,#161d2c 70%);color:var(--text);font-family:var(--display);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.hud{width:100%;max-width:560px;display:flex;align-items:center;gap:12px}
+.brand{flex:1;min-width:0;font-weight:900;font-size:1.05rem;letter-spacing:.06em;white-space:nowrap}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.stat span{font-size:.64rem;color:var(--muted);letter-spacing:.12em}
+.stat b{font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.lives{color:#ff6b6b;letter-spacing:.05em}
+.stage{position:relative;flex:1;min-height:0;width:100%;max-width:560px;border-radius:14px;overflow:hidden;touch-action:none;background:linear-gradient(#cfe0f2,#9fb8d6);box-shadow:0 0 0 1px rgba(255,255,255,.15),0 20px 50px rgba(0,0,0,.5)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pill{position:absolute;padding:4px 10px;border-radius:999px;background:rgba(20,20,24,.72);font-weight:900;font-size:.85rem}
+.pill.l{left:10px;top:10px;color:var(--gold)}.pill.r{right:10px;top:10px;font-variant-numeric:tabular-nums}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:1rem;white-space:nowrap;text-shadow:0 2px 3px #000;animation:pop .9s ease-out forwards}
+.pop.perfect{color:var(--gold);font-size:1.15rem}.pop.ok{color:#fff}.pop.bad{color:#ff8a80;font-size:1.15rem}
+@keyframes pop{0%{transform:translate(-50%,-30%) scale(.7);opacity:0}20%{transform:translate(-50%,-60%) scale(1.05);opacity:1}100%{transform:translate(-50%,-150%);opacity:0}}
+.hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:.8rem;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
+.banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:7px 18px;border-radius:999px;background:var(--accent);color:#fff;font-weight:900;font-size:1.05rem;white-space:nowrap;animation:fade 1.7s ease-out forwards;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+@keyframes fade{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+.flash{position:absolute;inset:0;background:rgba(224,72,62,.35);animation:flash .35s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+.overlay{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%) rotate(-1deg);z-index:5;padding:18px 16px 14px;background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;max-height:94%;overflow:auto}
+.overlay h1{margin:0;font-weight:900;font-size:1.4rem;color:var(--accent)}
+.overlay p{margin:0;font-size:.92rem;line-height:1.7}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.steps div{background:#f1e9d2;border-radius:8px;padding:6px 3px;font-size:.76rem;line-height:1.4}
+.steps b{display:block;font-size:1rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:#f1e9d2;border-radius:6px;padding:4px 2px}.stats b{display:block;font-size:1.05rem}.stats span{font-size:.68rem;color:#6b5f48}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{appearance:none;border:0;border-radius:8px;background:var(--accent);color:#fff;font:900 1rem var(--display);padding:10px 20px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 var(--accent2)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--accent2)}
+.keys{font-size:.8rem;color:#6b5f48}
+.rec{color:var(--red);font-weight:900}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+#gl{height:calc(100% - 62px)}
+.bar{position:absolute;left:0;right:0;bottom:0;height:62px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;background:rgba(40,24,14,.92);pointer-events:auto}
+.tb{appearance:none;border:0;border-radius:10px;padding:9px 14px;background:#ffd23f;color:#3a2410;font:900 .95rem var(--display);box-shadow:0 3px 0 #a8861a;cursor:pointer;min-height:42px}
+.tb:active{transform:translateY(2px);box-shadow:0 1px 0 #a8861a}.tb:disabled{opacity:.4;cursor:default}
+.tb.alt{background:#f6f3ea;box-shadow:0 3px 0 #a89c84}
+.low{color:#ff6b6b;animation:blink .5s steps(2) infinite}@keyframes blink{50%{opacity:.4}}
+.banner{top:22%}
+
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">鉛筆盒大塞車</div>
+  <div class="stat"><span>時間</span><b id="time">100</b></div>
+  <div class="stat"><span>分數</span><b id="score">0</b></div>
+  <div class="stat"><span>最高</span><b id="best">0</b></div>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl"></canvas>
+  <div class="layer" id="layer">
+    <div class="pill l" id="lv">第 1 盒</div>
+    <div class="pill r" id="mv"></div>
+    <div class="bar"><button class="tb alt" id="b-reset" type="button">⟲ 重來</button><button class="tb" id="b-hint" type="button">💡 提示（−5 秒）</button></div>
+  </div>
+  <section class="overlay" id="overlay">
+    <h1 id="ov-title">鉛筆盒大塞車</h1>
+    <div id="ov-text">
+      <p>鉛筆盒塞爆了！把橡皮擦、鉛筆、尺從同顏色的出口推出去，上課鐘響前整理越多盒越好。</p>
+      <div class="steps"><div><b>拖曳</b>順著長邊<br>滑來滑去</div><div><b>點一下</b>自動往<br>出口滑</div><div><b>同顏色出口</b>滑出去<br>就收走</div></div>
+      <p>鉛筆的筆尖會指向自己的出口。擋住路的要先讓開；步數越少星星越多。</p>
+    </div>
+    <div class="row"><button class="btn" id="ov-btn">開始整理</button><span class="keys">電腦：R 重來、H 提示</span></div>
+  </section>
+</main>
+<script>
+(() => {
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const stage = $('stage'), layer = $('layer'), ov = $('overlay'), cv = $('gl'), g = cv.getContext('2d');
+let actx = null;
+function tone(f1, f2 = f1, dur = .1, type = 'triangle', vol = .05, delay = 0) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), gn = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+const chime = (notes = [660, 880, 1175], gap = .07) => notes.forEach((f, n) => tone(f, undefined, .12, 'triangle', .05, n * gap));
+const FONT = '"Chiron GoRound TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+// 固定種子的亂數：每個人玩到的第 N 關都一樣
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const shuffle = (a, r = Math.random) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+const dayNo = k => Math.round(Date.parse(k + 'T12:00:00Z') / 864e5);
+// 畫布跟著舞台大小，處理高解析度螢幕
+let VW = 1, VH = 1, DPR = 1;
+function fit2d() { const r = cv.getBoundingClientRect(); if (!r.width) return false; VW = r.width; VH = r.height; DPR = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0); return true; }
+function pop(x, y, text, cls = 'ok', ms = 900) { const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function banner(text, ms = 1700) { const d = document.createElement('div'); d.className = 'banner'; d.textContent = text; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const postScore = (game, score) => { try { parent.postMessage({ type: 'arcade:score', game, score }, '*'); } catch (e) {} };   // 交給大廳上傳排行榜
+function gameOver(title, statsHtml, btn = '再玩一次') {
+  ov.hidden = false; $('ov-title').textContent = title; $('ov-text').innerHTML = statsHtml; $('ov-btn').textContent = btn;
+}
+const statsGrid = items => `<div class="stats">${items.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+
+
+/* ---------- 規則數值（見 鉛筆盒大塞車-GDD.md，皆待試玩調整） ---------- */
+const GAME = 'pencilcase', N = 6, OUT = -99, START_T = 100, CLEAR_T = 18, STAR_T = 3, HINT_T = 5;
+const COLORS = ['#e0483e', '#3b82c4', '#3fa46a', '#f2b81f', '#9b6cc4'], CNAME = ['紅', '藍', '綠', '黃', '紫'];
+const spec = lv => ({ n: Math.min(4 + lv, 11), nc: Math.min(5, 2 + Math.ceil(lv / 2)), need: lv <= 1 ? 0 : lv <= 3 ? 1 : lv <= 7 ? 2 : 3 });
+const gk = (o, f, end) => o + f + ':' + end;                 // 出口代號：方向＋第幾排（列）＋哪一端（0＝左／上、1＝右／下）
+
+/* ---------- 規則：滑動、出口、BFS 算最少步數 ---------- */
+const cellsOf = (P, i, p) => { const a = P[i], out = []; for (let k = 0; k < a.len; k++) out.push(a.o === 'H' ? a.f * N + p + k : (p + k) * N + a.f); return out; };
+function occOf(P, s, skip = -1) { const o = new Int8Array(N * N).fill(-1); s.forEach((p, i) => { if (p !== OUT && i !== skip) cellsOf(P, i, p).forEach(c => { o[c] = i; }); }); return o; }
+// 第 i 個往 dir 方向能滑到哪些位置；能出去的話最後一個是 OUT
+function slides(P, G, s, i, dir, occ) {
+  const a = P[i], res = [];
+  for (let k = 1; ; k++) {
+    const np = s[i] + dir * k, lead = dir < 0 ? np : np + a.len - 1;
+    if (lead < 0 || lead >= N) { if (G[gk(a.o, a.f, dir < 0 ? 0 : 1)] === a.col) res.push(OUT); break; }
+    const c = a.o === 'H' ? a.f * N + lead : lead * N + a.f;
+    if (occ[c] >= 0) break; res.push(np);
+  }
+  return res;
+}
+// 能出去的先全部出去：出去只會讓位置變多，先出去永遠不會比較差，所以搜尋只需要考慮「讓路」的移動
+function flush(P, G, s) {
+  let n = 0;
+  outer: for (;;) {
+    const occ = occOf(P, s);
+    for (let i = 0; i < s.length; i++) if (s[i] !== OUT) for (const dir of [-1, 1]) { const sl = slides(P, G, s, i, dir, occ); if (sl.length && sl[sl.length - 1] === OUT) { s[i] = OUT; n++; continue outer; } }
+    return n;
+  }
+}
+const canExit = (P, G, s, i) => { const occ = occOf(P, s); for (const dir of [-1, 1]) { const sl = slides(P, G, s, i, dir, occ); if (sl.length && sl[sl.length - 1] === OUT) return dir; } return 0; };
+// 最少要「讓路」幾步（BFS）；wantPath 時回傳讓路的移動清單
+function solve(P, G, start, wantPath = false, limit = 120000, maxD = 7) {
+  const key = s => s.join(','), s0 = start.slice(); flush(P, G, s0);
+  if (s0.every(v => v === OUT)) return wantPath ? [] : 0;
+  const seen = new Map([[key(s0), null]]); let q = [s0], d = 0;
+  while (q.length && d < maxD) {
+    const nq = []; d++;
+    for (const s of q) {
+      const occ = occOf(P, s), ks = key(s);
+      for (let i = 0; i < s.length; i++) if (s[i] !== OUT) for (const dir of [-1, 1]) for (const np of slides(P, G, s, i, dir, occ)) {
+        const ns = s.slice(); ns[i] = np; flush(P, G, ns); const k = key(ns); if (seen.has(k)) continue; seen.set(k, [ks, [i, np]]);
+        if (ns.every(v => v === OUT)) { if (!wantPath) return d; const path = []; let kk = k; while (seen.get(kk)) { const [pk, mv] = seen.get(kk); path.unshift(mv); kk = pk; } return path; }
+        nq.push(ns);
+      }
+      if (seen.size > limit) return wantPath ? null : -1;
+    }
+    q = nq;
+  }
+  return wantPath ? null : -1;
+}
+function genLevel(lv) {
+  const { n, nc, need } = spec(lv); let bestL = null; const t0 = Date.now();
+  for (let at = 0; at < 3000; at++) {
+    const R = rng(lv * 9973 + at * 7727 + 3), occ = new Int8Array(N * N).fill(-1), P = [], G = {};
+    for (let tries = 0; P.length < n && tries < 300; tries++) {
+      const o = R() < .5 ? 'H' : 'V', len = lv >= 6 && R() < .15 ? 4 : R() < .5 ? 2 : 3, f = Math.floor(R() * N), p = Math.floor(R() * (N - len + 1));
+      P.push({ o, len, f, p, col: 0 }); const cs = cellsOf(P, P.length - 1, p);
+      if (cs.some(c => occ[c] >= 0)) { P.pop(); continue; }
+      cs.forEach(c => { occ[c] = P.length - 1; });
+    }
+    if (P.length < n) continue;
+    // 出口放在比較擠的那一端（比較容易需要讓路），偶爾反過來
+    P.forEach((a, i) => {
+      const block = e => { let k = 0; for (let q = e ? a.p + a.len : a.p - 1; q >= 0 && q < N; q += e ? 1 : -1) if (occ[a.o === 'H' ? a.f * N + q : q * N + a.f] >= 0) k++; return k; };
+      let end = block(1) > block(0) ? 1 : block(1) < block(0) ? 0 : (R() < .5 ? 0 : 1); if (R() < .25) end = 1 - end;
+      const k = gk(a.o, a.f, end); if (G[k] == null) G[k] = Math.floor(R() * nc); a.col = G[k]; a.end = end;
+    });
+    const m = solve(P, G, P.map(a => a.p));
+    if (m < 0) continue;
+    if (!bestL || m > bestL.sh) bestL = { P, G, sh: m, par: n + m, n };
+    if (m >= need || Date.now() - t0 > 700) break;
+  }
+  return bestL;
+}
+
+/* ---------- 狀態 ---------- */
+let state = 'ready', lv = 1, L = null, pos = [], vis = [], moves = 0, drag = null, exiting = [], shake = null, hintMv = null;
+let time = START_T, score = 0, streak = 0, clean = true, done = 0, stars3 = 0, bestStreak = 0, pause = 0;
+let best = store.get('pencilcase.best', 0);
+$('best').textContent = best;
+const hud = () => {
+  $('time').textContent = Math.ceil(time); $('time').classList.toggle('low', time < 10 && state === 'play');
+  $('score').textContent = score; $('lv').textContent = `第 ${lv} 盒` + (streak ? `・連續 ×${(1 + Math.min(streak, 5) * .1).toFixed(1)}` : '');
+  $('mv').textContent = `步數 ${moves}／最少 ${L ? L.par : '-'}`;
+};
+function loadLevel() { L = genLevel(lv); pos = L.P.map(a => a.p); vis = pos.slice(); moves = 0; drag = null; exiting = []; clean = true; hintMv = null; layout(); hud(); }
+
+/* ---------- 版面 ---------- */
+let S = 50, ox = 0, oy = 0;
+function layout() { if (!fit2d()) return; S = Math.min(64, (VW - 56) / N, (VH - 150) / N); ox = (VW - S * N) / 2; oy = (VH - S * N) / 2 + 14; }
+const rectOf = (i, p) => { const a = L.P[i]; return a.o === 'H' ? { x: ox + p * S, y: oy + a.f * S, w: a.len * S, h: S } : { x: ox + a.f * S, y: oy + p * S, w: S, h: a.len * S }; };
+
+/* ---------- 畫圖 ---------- */
+function drawGate(k, col) {
+  const [of, end] = k.split(':'), o = of[0], f = +of.slice(1), e = +end, c = COLORS[col];
+  g.fillStyle = c; g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2;
+  let x, y, w, h; const T = 14;
+  if (o === 'H') { x = e ? ox + N * S + 2 : ox - T - 2; y = oy + f * S + 5; w = T; h = S - 10; } else { y = e ? oy + N * S + 2 : oy - T - 2; x = ox + f * S + 5; h = T; w = S - 10; }
+  rrect(x, y, w, h, 5); g.fill(); g.stroke();
+  g.fillStyle = '#fff'; g.beginPath(); const cx = x + w / 2, cy = y + h / 2, a = 5;
+  if (o === 'H') { const d = e ? 1 : -1; g.moveTo(cx + d * a, cy); g.lineTo(cx - d * a, cy - a); g.lineTo(cx - d * a, cy + a); }
+  else { const d = e ? 1 : -1; g.moveTo(cx, cy + d * a); g.lineTo(cx - a, cy - d * a); g.lineTo(cx + a, cy - d * a); }
+  g.fill();
+}
+function drawPiece(i, p, alpha = 1) {
+  const a = L.P[i], r = rectOf(i, p), c = COLORS[a.col], pad = 4, H = a.o === 'H';
+  const x = r.x + pad, y = r.y + pad, w = r.w - pad * 2, h = r.h - pad * 2, along = H ? w : h, across = H ? h : w;
+  g.save(); g.globalAlpha = alpha; g.translate(x + w / 2, y + h / 2); if (!H) g.rotate(Math.PI / 2);
+  // 往右畫（長邊沿 x），直的旋轉 90 度；tipDir＝筆尖朝自己的出口
+  const L2 = along / 2, A2 = across / 2, tip = (a.end === 1) === true ? 1 : -1;
+  g.fillStyle = 'rgba(0,0,0,.25)'; rrect(-L2 + 2, -A2 + 4, along, across, 7); g.fill();
+  if (a.len === 2) {                                                    // 橡皮擦：白色本體＋彩色紙套
+    g.fillStyle = '#f7f4ee'; rrect(-L2, -A2, along, across, 8); g.fill();
+    g.fillStyle = c; g.fillRect(-L2 + along * .28, -A2, along * .6, across);
+    g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `900 ${across * .34}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.save(); g.translate(along * .08, 0); if (!H) g.rotate(-Math.PI / 2); g.fillText('擦', 0, 1); g.restore();
+  } else if (a.len === 3) {                                             // 鉛筆：筆身＋木頭筆尖（朝出口）＋金屬箍＋粉紅橡皮
+    const tl = across * .9;
+    g.save(); g.scale(tip, 1);
+    g.fillStyle = c; g.fillRect(-L2 + across * .55, -A2, along - tl - across * .55, across);
+    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(-L2 + across * .55, -A2 + across * .3, along - tl - across * .55, across * .14);
+    g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(-L2 + across * .55, A2 - across * .3, along - tl - across * .55, across * .14);
+    g.fillStyle = '#f1c98a'; g.beginPath(); g.moveTo(L2 - tl, -A2); g.lineTo(L2, 0); g.lineTo(L2 - tl, A2); g.fill();
+    g.fillStyle = '#333'; g.beginPath(); g.moveTo(L2 - tl * .35, -A2 * .35); g.lineTo(L2, 0); g.lineTo(L2 - tl * .35, A2 * .35); g.fill();
+    g.fillStyle = '#c8c8c8'; g.fillRect(-L2 + across * .3, -A2, across * .27, across);
+    g.fillStyle = '#f49ab0'; rrect(-L2, -A2, across * .36, across, 5); g.fill();
+    g.restore();
+  } else {                                                              // 尺：半透明＋刻度
+    g.fillStyle = c; g.globalAlpha = alpha * .85; rrect(-L2, -A2, along, across, 5); g.fill(); g.globalAlpha = alpha;
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 1.5;
+    for (let k = 1; k < 20; k++) { const xx = -L2 + along * k / 20; g.beginPath(); g.moveTo(xx, -A2); g.lineTo(xx, -A2 + (k % 5 ? across * .22 : across * .45)); g.stroke(); }
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(L2 * tip - tip * across * .5, -across * .18); g.lineTo(L2 * tip - tip * across * .2, 0); g.lineTo(L2 * tip - tip * across * .5, across * .18); g.fill();
+  }
+  g.restore();
+}
+function draw(t) {
+  g.clearRect(0, 0, VW, VH); if (!L) return;
+  // 鉛筆盒：外框布面＋拉鍊＋內襯格線
+  g.fillStyle = '#24395c'; rrect(ox - 22, oy - 22, N * S + 44, N * S + 44, 22); g.fill();
+  g.strokeStyle = '#9aa6b8'; g.lineWidth = 4; g.setLineDash([3, 3]); rrect(ox - 10, oy - 10, N * S + 20, N * S + 20, 14); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#35548a'; rrect(ox, oy, N * S, N * S, 8); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1;
+  for (let k = 1; k < N; k++) { g.beginPath(); g.moveTo(ox + k * S, oy); g.lineTo(ox + k * S, oy + N * S); g.moveTo(ox, oy + k * S); g.lineTo(ox + N * S, oy + k * S); g.stroke(); }
+  for (const k in L.G) drawGate(k, L.G[k]);
+  if (hintMv) { const [i, np] = hintMv; if (pos[i] !== OUT) { const r = rectOf(i, np === OUT ? pos[i] : np); g.strokeStyle = '#ffd23f'; g.lineWidth = 3; g.setLineDash([6, 4]); rrect(r.x + 2, r.y + 2, r.w - 4, r.h - 4, 8); g.stroke(); g.setLineDash([]); } }
+  pos.forEach((p, i) => {
+    if (p === OUT) return;
+    let v = drag && drag.i === i ? pos[i] + drag.off : vis[i];
+    if (shake && shake.i === i) v += Math.sin(t * 70) * .08 * shake.t / .3;
+    drawPiece(i, v);
+  });
+  exiting.forEach(e => drawPiece(e.i, e.v, Math.max(0, 1 - e.t / .35)));
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `900 14px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillText('順著長邊滑，推到同顏色的出口', VW / 2, oy - 34);
+}
+
+/* ---------- 操作：拖曳或點一下 ---------- */
+function range(i) {                                       // 現在能滑的範圍（格數，負＝往左／上）；能出去的那端給到整支出去
+  const occ = occOf(L.P, pos, i), a = L.P[i], neg = slides(L.P, L.G, pos, i, -1, occ), posi = slides(L.P, L.G, pos, i, 1, occ);
+  let lo = neg.length ? (neg[neg.length - 1] === OUT ? -(pos[i] + a.len) : neg[neg.length - 1] - pos[i]) : 0;
+  let hi = posi.length ? (posi[posi.length - 1] === OUT ? N - pos[i] : posi[posi.length - 1] - pos[i]) : 0;
+  return { lo, hi, outLo: neg[neg.length - 1] === OUT, outHi: posi[posi.length - 1] === OUT, neg, posi };
+}
+function commit(i, np, dir = 0) {
+  if (np === pos[i]) return false;
+  moves++; hintMv = null;
+  if (np === OUT) { exiting.push({ i, v: vis[i], t: 0, dir: dir || (L.P[i].end ? 1 : -1) }); pos[i] = OUT; tone(660, 990, .14); }
+  else { pos[i] = np; tone(360, 420, .05, 'triangle', .04); }
+  hud(); if (pos.every(p => p === OUT)) clearLevel(); return true;
+}
+function tapPiece(i) {
+  const r = range(i), a = L.P[i];
+  const order = a.end === 1 ? ['posi', 'neg'] : ['neg', 'posi'];
+  for (const k of order) { const arr = r[k]; if (arr.length && arr[arr.length - 1] === OUT) return commit(i, OUT, k === 'neg' ? -1 : 1); }
+  for (const k of order) { const arr = r[k]; if (arr.length) return commit(i, arr[arr.length - 1]); }
+  shake = { i, t: .3 }; tone(200, 160, .1, 'square', .03); return false;
+}
+function pieceAt(x, y) { for (let i = 0; i < pos.length; i++) { if (pos[i] === OUT) continue; const r = rectOf(i, pos[i]); if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return i; } return -1; }
+cv.addEventListener('pointerdown', e => {
+  if (state !== 'play' || pause > 0) return;
+  const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, i = pieceAt(x, y); if (i < 0) return;
+  cv.setPointerCapture(e.pointerId); drag = { i, x0: x, y0: y, off: 0, moved: 0, r: range(i) };
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return; const b = cv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, a = L.P[drag.i];
+  const d = (a.o === 'H' ? x - drag.x0 : y - drag.y0) / S; drag.moved = Math.max(drag.moved, Math.hypot(x - drag.x0, y - drag.y0));
+  drag.off = Math.max(drag.r.lo, Math.min(drag.r.hi, d));
+});
+function release() {
+  if (!drag) return; const { i, off, moved, r } = drag; drag = null; const a = L.P[i];
+  if (moved < 8) { tapPiece(i); return; }
+  vis[i] = pos[i] + off;
+  if (r.outLo && pos[i] + off < -.45) return commit(i, OUT, -1);
+  if (r.outHi && pos[i] + off + a.len > N + .45) return commit(i, OUT, 1);
+  const lo = r.outLo ? -pos[i] : r.lo, hi = r.outHi ? N - a.len - pos[i] : r.hi;
+  commit(i, pos[i] + Math.max(lo, Math.min(hi, Math.round(off))));
+}
+cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
+$('b-reset').addEventListener('click', () => { if (state !== 'play' || pause > 0) return; pos = L.P.map(a => a.p); vis = pos.slice(); moves = 0; exiting = []; clean = false; streak = 0; hintMv = null; hud(); });
+$('b-hint').addEventListener('click', () => {
+  if (state !== 'play' || pause > 0) return; let mv = null; for (let i = 0; i < pos.length && !mv; i++) if (pos[i] !== OUT && canExit(L.P, L.G, pos, i)) mv = [i, OUT];
+  if (!mv) { const path = solve(L.P, L.G, pos.slice(), true); if (!path || !path.length) return; mv = path[0]; }
+  hintMv = mv; time = Math.max(1, time - HINT_T); clean = false; streak = 0; tone(990, 880, .1); hud();
+});
+addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && state !== 'play') { e.preventDefault(); start(); } else if (e.key === 'r' || e.key === 'R') $('b-reset').click(); else if (e.key === 'h' || e.key === 'H') $('b-hint').click(); });
+
+/* ---------- 流程 ---------- */
+function clearLevel() {
+  const st = moves <= L.par ? 3 : moves <= L.par + 3 ? 2 : 1, mul = [1, 1, 1.2, 1.5][st];
+  if (clean) streak++; else streak = 0; bestStreak = Math.max(bestStreak, streak);
+  const pts = Math.round((40 + 10 * L.n) * mul * (1 + Math.min(streak, 5) * .1));
+  score += pts; done++; if (st === 3) stars3++; time += CLEAR_T + STAR_T * st;
+  banner(`第 ${lv} 盒清空 ${'★'.repeat(st)}${'☆'.repeat(3 - st)}  +${pts}`, 1300); chime([660, 880, 1175, 1568]);
+  pause = 1.2; lv++; setTimeout(() => { if (state === 'play') loadLevel(); }, 1100); hud();
+}
+function start() { ov.hidden = true; state = 'play'; lv = 1; time = START_T; score = 0; streak = 0; done = 0; stars3 = 0; bestStreak = 0; pause = 0; loadLevel(); }
+function end() {
+  state = 'over'; drag = null; postScore(GAME, score);
+  const rec = score > best; if (rec) { best = score; store.set('pencilcase.best', best); $('best').textContent = best; }
+  gameOver(rec && score ? '噹噹噹～新紀錄 🎉' : '上課鐘響了！', `<p>整理好 <b>${done}</b> 個鉛筆盒，得到 <b class="rec">${score}</b> 分。</p>` +
+    statsGrid([[done, '清空幾盒'], [stars3, '三星'], [bestStreak, '最長連續'], [best, '最高紀錄']]));
+  hud();
+}
+$('ov-btn').addEventListener('click', start);
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (state === 'play') {
+    if (pause > 0) pause -= dt; else { const b0 = Math.ceil(time); time -= dt; if (time < 10 && Math.ceil(time) !== b0) tone(880, 880, .05, 'square', .03); }
+    if (time <= 0) { time = 0; end(); }
+    if (Math.floor(now / 250) !== Math.floor((now - dt * 1000) / 250)) hud();
+  }
+  pos.forEach((p, i) => { if (p !== OUT && !(drag && drag.i === i)) vis[i] += (p - vis[i]) * Math.min(1, dt * 18); });
+  exiting = exiting.filter(e => {                      // 出去的往自己的出口方向飛走
+    e.t += dt; e.v += e.dir * dt * 14; return e.t < .35;
+  });
+  if (shake) { shake.t -= dt; if (shake.t <= 0) shake = null; }
+  draw(now / 1000); requestAnimationFrame(loop);
+}
+addEventListener('resize', layout);
+L = genLevel(1); pos = L.P.map(a => a.p); vis = pos.slice(); layout(); hud(); requestAnimationFrame(loop);
+
+
+})();
+</script>
+</body>
+</html>
