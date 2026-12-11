@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>夜市攤位規劃</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<style>
+/* 版面：N×N 夜市地圖分成 N 個顏色區；每排、每列、每區各一攤，攤位不能相鄰 */
+:root{--paper:#fff8e6;--ink:#2a2a2a;--text:#f6f3ea;--muted:#d7d0c0;--red:#e0483e;--ok:#3fa46a;--gold:#ffd23f;--accent:#c2412c;--accent2:#7e2818;
+  --display:"Chiron GoRound TC","Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color-scheme:dark}
+html{height:100%;box-sizing:border-box;background:#1e120c}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{height:100%;margin:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px 12px;
+  background:radial-gradient(120% 50% at 50% 0%,#6a3a2a,#1e120c 70%);color:var(--text);font-family:var(--display);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.hud{width:100%;max-width:560px;display:flex;align-items:center;gap:12px}
+.brand{flex:1;min-width:0;font-weight:900;font-size:1.05rem;letter-spacing:.06em;white-space:nowrap}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.stat span{font-size:.64rem;color:var(--muted);letter-spacing:.12em}
+.stat b{font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.lives{color:#ff6b6b;letter-spacing:.05em}
+.stage{position:relative;flex:1;min-height:0;width:100%;max-width:560px;border-radius:14px;overflow:hidden;touch-action:none;background:linear-gradient(#fff3d6,#f3d9a8);box-shadow:0 0 0 1px rgba(255,255,255,.15),0 20px 50px rgba(0,0,0,.5)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pill{position:absolute;padding:4px 10px;border-radius:999px;background:rgba(20,20,24,.72);font-weight:900;font-size:.85rem}
+.pill.l{left:10px;top:10px;color:var(--gold)}.pill.r{right:10px;top:10px;font-variant-numeric:tabular-nums}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:1rem;white-space:nowrap;text-shadow:0 2px 3px #000;animation:pop .9s ease-out forwards}
+.pop.perfect{color:var(--gold);font-size:1.15rem}.pop.ok{color:#fff}.pop.bad{color:#ff8a80;font-size:1.15rem}
+@keyframes pop{0%{transform:translate(-50%,-30%) scale(.7);opacity:0}20%{transform:translate(-50%,-60%) scale(1.05);opacity:1}100%{transform:translate(-50%,-150%);opacity:0}}
+.hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:.8rem;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
+.banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:7px 18px;border-radius:999px;background:var(--accent);color:#fff;font-weight:900;font-size:1.05rem;white-space:nowrap;animation:fade 1.7s ease-out forwards;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+@keyframes fade{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+.flash{position:absolute;inset:0;background:rgba(224,72,62,.35);animation:flash .35s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+.overlay{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%) rotate(-1deg);z-index:5;padding:18px 16px 14px;background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;max-height:94%;overflow:auto}
+.overlay h1{margin:0;font-weight:900;font-size:1.4rem;color:var(--accent)}
+.overlay p{margin:0;font-size:.92rem;line-height:1.7}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.steps div{background:#f1e9d2;border-radius:8px;padding:6px 3px;font-size:.76rem;line-height:1.4}
+.steps b{display:block;font-size:1rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:#f1e9d2;border-radius:6px;padding:4px 2px}.stats b{display:block;font-size:1.05rem}.stats span{font-size:.68rem;color:#6b5f48}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{appearance:none;border:0;border-radius:8px;background:var(--accent);color:#fff;font:900 1rem var(--display);padding:10px 20px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 var(--accent2)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--accent2)}
+.keys{font-size:.8rem;color:#6b5f48}
+.rec{color:var(--red);font-weight:900}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+#gl{display:none}
+.layer{pointer-events:none}
+.wrapS{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 10px 0;pointer-events:auto}
+.modes{display:flex;gap:6px}
+.mode{appearance:none;border:0;border-radius:999px;padding:7px 16px;background:rgba(255,255,255,.55);color:#5a3a1a;font:900 .9rem var(--display);cursor:pointer}
+.mode[aria-pressed="true"]{background:#c2412c;color:#fff}
+.info{font-size:.82rem;font-weight:700;color:#5a3a1a}
+.board{display:grid;border:3px solid #3a2410;border-radius:6px;overflow:hidden;touch-action:none;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.cell{position:relative;border:0 solid #3a2410;cursor:pointer}
+.cell.x::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;color:rgba(60,30,10,.45);font:900 clamp(12px,3.4vw,22px) var(--display)}
+.cell.bad{background-image:repeating-linear-gradient(45deg,rgba(224,72,62,.45) 0 6px,transparent 6px 12px)!important}
+.cell .st{position:absolute;inset:16% 14% 12%}
+.cell .st::before{content:"";position:absolute;left:-6%;right:-6%;top:0;height:44%;background:repeating-linear-gradient(90deg,#e0483e 0 20%,#fff 20% 40%);border-radius:4px 4px 9px 9px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.cell .st::after{content:"";position:absolute;left:12%;right:12%;top:44%;bottom:0;background:#8a5a34;border-radius:0 0 3px 3px;box-shadow:inset 0 -4px 0 #6a4024}
+.cell.hint .st::after{background:#c99a2e}
+.cnt{font-size:.85rem;font-weight:900;color:#5a3a1a}
+.rules{font-size:.76rem;color:#6b4a2a;text-align:center;line-height:1.5}
+.bar2{display:flex;gap:8px;margin-top:auto;margin-bottom:12px}
+.tb{appearance:none;border:0;border-radius:10px;padding:9px 14px;background:#ffd23f;color:#3a2410;font:900 .92rem var(--display);box-shadow:0 3px 0 #a8861a;cursor:pointer;min-height:42px}
+.tb.alt{background:#fff8e6;box-shadow:0 3px 0 #a89c84}
+.card{position:absolute;left:18px;right:18px;top:50%;transform:translateY(-50%) rotate(-1deg);z-index:4;background:var(--paper);color:var(--ink);border-radius:8px;padding:18px 16px 14px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:8px;text-align:center;pointer-events:auto}
+.card h2{margin:0;color:#c2412c;font-size:1.3rem}
+.card .big{font-size:2rem;font-weight:900;color:#c2412c}
+.card .sub,.card .nx{font-size:.85rem;color:#6b5f48}
+.card .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.card button{appearance:none;border:0;border-radius:8px;padding:9px 14px;font:900 .95rem var(--display);cursor:pointer;background:#f1e9d2;color:#3a2410}
+.card button.main{background:#c2412c;color:#fff;box-shadow:0 3px 0 #7e2818}
+
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">夜市攤位規劃</div>
+  <div class="stat"><span>時間</span><b id="time">0:00</b></div>
+  <div class="stat"><span>最高</span><b id="best">0</b></div>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl"></canvas>
+  <div class="layer" id="layer">
+    <div class="wrapS">
+      <div class="modes"><button class="mode" id="m-daily" type="button" aria-pressed="true">每日一題</button><button class="mode" id="m-ch" type="button" aria-pressed="false">挑戰</button></div>
+      <div class="info" id="info"></div>
+      <div class="board" id="board"></div>
+      <div class="cnt" id="cnt"></div>
+      <div class="rules">每排、每列、每個顏色區各擺一攤；攤位不能相鄰（斜的也不行）</div>
+      <div class="bar2"><button class="tb" id="b-hint" type="button">💡 提示</button><button class="tb alt" id="b-clear" type="button">清除</button><button class="tb alt" id="b-skip" type="button" hidden>換一題</button></div>
+    </div>
+    <div class="card" id="card" hidden><h2 id="c-title"></h2><div class="big" id="c-score"></div><div class="sub" id="c-sub"></div><div class="nx" id="c-next"></div>
+      <div class="btns"><button id="c-share" type="button">複製結果</button><button class="main" id="c-go" type="button">來挑戰</button><button id="c-close" type="button">看看盤面</button></div></div>
+  </div>
+  <section class="overlay" id="overlay">
+    <h1 id="ov-title">夜市攤位規劃</h1>
+    <div id="ov-text">
+      <p>夜市要擺攤！地圖分成好幾個顏色區，幫每一區找到唯一的好位置。</p>
+      <div class="steps"><div><b>每排每列</b>各擺一攤</div><div><b>每個顏色區</b>也只擺一攤</div><div><b>攤位</b>不能相鄰<br>斜的也不行</div></div>
+      <p>點一下打叉（確定不能擺）、點兩下擺攤、再點一下清掉；按住拖曳可以一直打叉。每天一題大家一樣，也可以一直挑戰新題。</p>
+    </div>
+    <div class="row"><button class="btn" id="ov-btn">開始</button><span class="keys"></span></div>
+  </section>
+</main>
+<script>
+(() => {
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const stage = $('stage'), layer = $('layer'), ov = $('overlay'), cv = $('gl'), g = cv.getContext('2d');
+let actx = null;
+function tone(f1, f2 = f1, dur = .1, type = 'triangle', vol = .05, delay = 0) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), gn = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+const chime = (notes = [660, 880, 1175], gap = .07) => notes.forEach((f, n) => tone(f, undefined, .12, 'triangle', .05, n * gap));
+const FONT = '"Chiron GoRound TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+// 固定種子的亂數：每個人玩到的第 N 關都一樣
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const shuffle = (a, r = Math.random) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+const dayNo = k => Math.round(Date.parse(k + 'T12:00:00Z') / 864e5);
+// 畫布跟著舞台大小，處理高解析度螢幕
+let VW = 1, VH = 1, DPR = 1;
+function fit2d() { const r = cv.getBoundingClientRect(); if (!r.width) return false; VW = r.width; VH = r.height; DPR = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0); return true; }
+function pop(x, y, text, cls = 'ok', ms = 900) { const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function banner(text, ms = 1700) { const d = document.createElement('div'); d.className = 'banner'; d.textContent = text; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const postScore = (game, score) => { try { parent.postMessage({ type: 'arcade:score', game, score }, '*'); } catch (e) {} };   // 交給大廳上傳排行榜
+function gameOver(title, statsHtml, btn = '再玩一次') {
+  ov.hidden = false; $('ov-title').textContent = title; $('ov-text').innerHTML = statsHtml; $('ov-btn').textContent = btn;
+}
+const statsGrid = items => `<div class="stats">${items.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+
+// 夜市攤位規劃：產生有唯一解的盤面（每排、每列、每區各一攤，攤位不能相鄰）
+function queensPerm(N, R) {
+  for (let at = 0; at < 2000; at++) {
+    const p = [], used = new Array(N).fill(false);
+    const rec = r => { if (r === N) return true; const cs = shuffle([...Array(N).keys()], R); for (const c of cs) if (!used[c] && (r === 0 || Math.abs(p[r - 1] - c) > 1)) { used[c] = true; p[r] = c; if (rec(r + 1)) return true; used[c] = false; } return false; };
+    if (rec(0)) return p;
+  }
+  return null;
+}
+function growRegions(N, p, R) {
+  const reg = new Int8Array(N * N).fill(-1); p.forEach((c, r) => { reg[r * N + c] = r; });
+  let left = N * N - N;
+  while (left > 0) {
+    const r0 = Math.floor(R() * N), cand = [];
+    for (let i = 0; i < N * N; i++) if (reg[i] === r0) { const y = Math.floor(i / N), x = i % N; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < N && yy < N && reg[yy * N + xx] < 0) cand.push(yy * N + xx); } }
+    if (!cand.length) continue;
+    reg[cand[Math.floor(R() * cand.length)]] = r0; left--;
+  }
+  return reg;
+}
+function findSols(N, reg, limit = 2) {
+  const out = [], colU = new Array(N).fill(false), regU = new Array(N).fill(false), pos = [];
+  const rec = r => { if (out.length >= limit) return; if (r === N) { out.push(pos.slice()); return; }
+    for (let c = 0; c < N; c++) { const g = reg[r * N + c]; if (colU[c] || regU[g] || (r && Math.abs(pos[r - 1] - c) <= 1)) continue; colU[c] = regU[g] = true; pos[r] = c; rec(r + 1); colU[c] = regU[g] = false; } };
+  rec(0); return out;
+}
+function connected(N, reg, g, skip) {
+  const cells = []; for (let i = 0; i < N * N; i++) if (reg[i] === g && i !== skip) cells.push(i);
+  if (!cells.length) return false; const seen = new Set([cells[0]]), st = [cells[0]];
+  while (st.length) { const i = st.pop(), y = Math.floor(i / N), x = i % N; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy, j = yy * N + xx; if (xx >= 0 && yy >= 0 && xx < N && yy < N && j !== skip && reg[j] === g && !seen.has(j)) { seen.add(j); st.push(j); } } }
+  return seen.size === cells.length;
+}
+// 有別的解 B 時：把 B 用到、但不是正解攤位的格子，改劃給隔壁區 → B 在那區變兩攤而失效，正解不受影響
+function genStalls(N, seed) {
+  const R = rng(seed);
+  for (let at = 0; at < 60; at++) {
+    const A = queensPerm(N, R); if (!A) continue;
+    const reg = growRegions(N, A, R);
+    for (let it = 0; it < 300; it++) {
+      const sols = findSols(N, reg, 2);
+      if (sols.length === 1) return { N, reg: Array.from(reg), sol: A, tries: at + 1, it };
+      const B = sols.find(s => s.some((c, r) => c !== A[r]));
+      const rows = shuffle([...Array(N).keys()].filter(r => B[r] !== A[r]), R); let fixed = false;
+      for (const r of rows) {
+        const i = r * N + B[r], g = reg[i], x = B[r];
+        const hs = shuffle([[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, r + dy]).filter(([xx, yy]) => xx >= 0 && yy >= 0 && xx < N && yy < N).map(([xx, yy]) => reg[yy * N + xx]).filter(h => h !== g), R);
+        if (!hs.length || !connected(N, reg, g, i)) continue;
+        reg[i] = hs[0]; fixed = true; break;
+      }
+      if (!fixed) break;
+    }
+  }
+  return null;
+}
+
+
+/* ---------- 規則數值（見 夜市攤位規劃-GDD.md，皆待試玩調整） ---------- */
+const GAME = 'stalls', LAUNCH = '2026-12-15', qNo = d => Math.max(1, dayNo(d) - dayNo(LAUNCH) + 1);
+const ZONE = ['#f4a6a0', '#ffd56b', '#a8dc8c', '#8ccbea', '#c8a8ee', '#f7b3d6', '#8fdcc8', '#f6b26b', '#b6bdf0'];
+const dailySize = date => [9, 7, 7, 8, 8, 9, 9][new Date(date + 'T12:00:00+08:00').getUTCDay()];   // 週日 9、週一二 7、週三四 8、週五六 9
+const chSize = st => 6 + Math.min(st, 3);
+const baseOf = N => N * N * 10;
+const scoreOf = (N, t, hints, st = 0) => Math.max(50, Math.round((baseOf(N) * Math.max(.4, 1.6 - t / (N * 15)) - hints * baseOf(N) * .15) * (1 + .1 * Math.min(st, 10))));
+
+/* ---------- 狀態 ---------- */
+let mode = 'daily', P = null, cells = [], hinted = new Set(), t = 0, hints = 0, solved = false, date = dayKey(), streak = store.get('stalls.streak', 0), started = false;
+let best = store.get('stalls.best', 0), paint = null;
+$('best').textContent = best;
+const fmtT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const board = $('board');
+
+function newPuzzle(m) {
+  mode = m; solved = false; hints = 0; t = 0; hinted = new Set(); $('card').hidden = true;
+  if (m === 'daily') {
+    date = dayKey(); P = genStalls(dailySize(date), dayNo(date) * 131 + 7);
+    const sv = store.get('stalls.daily', null);
+    if (sv && sv.date === date) { cells = sv.cells; t = sv.t; hints = sv.hints; hinted = new Set(sv.hinted || []); solved = !!sv.done; }
+    else cells = new Array(P.N * P.N).fill(0);
+  } else {
+    P = genStalls(chSize(streak), Math.floor(Math.random() * 1e9)); cells = new Array(P.N * P.N).fill(0);
+  }
+  $('m-daily').setAttribute('aria-pressed', String(m === 'daily')); $('m-ch').setAttribute('aria-pressed', String(m === 'ch'));
+  $('b-skip').hidden = m !== 'ch';
+  buildBoard(); render(); if (solved) showCard(false);
+}
+const saveDaily = () => { if (mode === 'daily') store.set('stalls.daily', { date, cells, t, hints, hinted: [...hinted], done: solved, score: solved ? scoreOf(P.N, t, hints) : 0 }); };
+
+/* ---------- 盤面 ---------- */
+function buildBoard() {
+  const N = P.N; board.innerHTML = ''; board.style.gridTemplateColumns = `repeat(${N},1fr)`;
+  for (let i = 0; i < N * N; i++) {
+    const d = document.createElement('div'), r = Math.floor(i / N), c = i % N, g0 = P.reg[i];
+    d.className = 'cell'; d.dataset.i = i; d.style.background = ZONE[g0];
+    const diff = (rr, cc) => rr < 0 || cc < 0 || rr >= N || cc >= N || P.reg[rr * N + cc] !== g0;
+    d.style.borderTopWidth = diff(r - 1, c) ? '3px' : '.5px'; d.style.borderLeftWidth = diff(r, c - 1) ? '3px' : '.5px';
+    d.style.borderBottomWidth = diff(r + 1, c) ? '3px' : '.5px'; d.style.borderRightWidth = diff(r, c + 1) ? '3px' : '.5px';
+    board.appendChild(d);
+  }
+  fitBoard();
+}
+function fitBoard() { const r = stage.getBoundingClientRect(); const s = Math.min(r.width - 20, r.height - 190, 520); board.style.width = board.style.height = s + 'px'; }
+function conflicts() {
+  const N = P.N, bad = new Set(), st = []; cells.forEach((v, i) => { if (v === 2) st.push(i); });
+  for (let a = 0; a < st.length; a++) for (let b = a + 1; b < st.length; b++) {
+    const i = st[a], j = st[b], ri = Math.floor(i / N), ci = i % N, rj = Math.floor(j / N), cj = j % N;
+    if (ri === rj || ci === cj || P.reg[i] === P.reg[j] || (Math.abs(ri - rj) <= 1 && Math.abs(ci - cj) <= 1)) { bad.add(i); bad.add(j); }
+  }
+  return { bad, n: st.length };
+}
+function render() {
+  const { bad, n } = conflicts();
+  [...board.children].forEach((d, i) => {
+    d.classList.toggle('x', cells[i] === 1); d.classList.toggle('bad', bad.has(i)); d.classList.toggle('hint', hinted.has(i));
+    const has = cells[i] === 2; if (has !== !!d.firstChild) d.innerHTML = has ? '<i class="st"></i>' : '';
+  });
+  $('info').textContent = mode === 'daily' ? `每日一題・第 ${qNo(date)} 題・${date.slice(5).replace('-', '/')}・${P.N}×${P.N}` : `挑戰・${P.N}×${P.N}・連續解開 ${streak} 題`;
+  $('cnt').textContent = `攤位 ${n}／${P.N}`; $('time').textContent = fmtT(t);
+  if (!solved && n === P.N && !bad.size) win();
+}
+
+/* ---------- 操作：點一下打叉、兩下擺攤、再點清掉；拖曳連續打叉 ---------- */
+const cellAt = e => { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest ? el.closest('.cell') : null; };
+function setCell(i, v) { if (solved || hinted.has(i) || cells[i] === v) return; cells[i] = v; render(); saveDaily(); }
+board.addEventListener('pointerdown', e => {
+  const d = cellAt(e); if (!d || solved || !started) return; const i = +d.dataset.i; if (hinted.has(i)) return;
+  board.setPointerCapture(e.pointerId); const v = (cells[i] + 1) % 3; setCell(i, v);
+  paint = v === 1 ? 1 : null; tone(v === 2 ? 660 : 420, v === 2 ? 880 : 400, .06);
+});
+board.addEventListener('pointermove', e => { if (paint == null) return; const d = cellAt(e); if (!d) return; const i = +d.dataset.i; if (cells[i] === 0) setCell(i, 1); });
+const endPaint = () => { paint = null; }; board.addEventListener('pointerup', endPaint); board.addEventListener('pointercancel', endPaint);
+$('b-clear').addEventListener('click', () => { if (solved) return; cells = cells.map((v, i) => hinted.has(i) ? 2 : 0); render(); saveDaily(); });
+$('b-hint').addEventListener('click', () => {
+  if (solved || !started) return; const N = P.N, rows = shuffle([...Array(N).keys()].filter(rr => cells[rr * N + P.sol[rr]] !== 2));
+  const r = rows[0]; if (r == null) return;
+  const i = r * N + P.sol[r];
+  for (let k = 0; k < N; k++) { if (cells[r * N + k] === 2 && k !== P.sol[r]) cells[r * N + k] = 0; }   // 同一排擺錯的先收掉
+  hinted.add(i); cells[i] = 2; hints++; tone(990, 880, .1); render(); saveDaily();
+});
+$('b-skip').addEventListener('click', () => { if (mode !== 'ch') return; if (!solved) { streak = 0; store.set('stalls.streak', 0); } newPuzzle('ch'); });
+$('m-daily').addEventListener('click', () => { if (started) newPuzzle('daily'); });
+$('m-ch').addEventListener('click', () => { if (started) newPuzzle('ch'); });
+
+/* ---------- 完成 ---------- */
+function win() {
+  solved = true; const sc = scoreOf(P.N, t, hints, mode === 'ch' ? streak : 0);
+  if (mode === 'ch') { streak++; store.set('stalls.streak', streak); }
+  saveDaily(); postScore(GAME, sc);
+  if (sc > best) { best = sc; store.set('stalls.best', best); $('best').textContent = best; }
+  chime([660, 880, 1175, 1568]); showCard(true, sc);
+}
+function showCard(fresh, sc) {
+  if (sc == null) sc = mode === 'daily' ? scoreOf(P.N, t, hints) : 0;
+  $('c-title').textContent = mode === 'daily' ? '今天的攤位排好了！' : `第 ${streak} 題解開！`;
+  $('c-score').textContent = sc.toLocaleString() + ' 分';
+  $('c-sub').textContent = `用時 ${fmtT(t)}` + (hints ? `・提示 ${hints} 次` : '') + (mode === 'ch' ? `・連續 ${streak} 題` : '');
+  $('c-share').hidden = mode !== 'daily'; $('c-next').hidden = mode !== 'daily'; $('c-go').textContent = mode === 'daily' ? '來挑戰' : '下一題';
+  $('card').hidden = false; tick();
+}
+function tick() {
+  if ($('card').hidden || mode !== 'daily') return;
+  const now = Date.now(), end = Date.parse(dayKey(now) + 'T00:00:00+08:00') + 864e5, s = Math.max(0, Math.floor((end - now) / 1000));
+  $('c-next').textContent = `下一題倒數 ${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  setTimeout(tick, 1000);
+}
+$('c-go').addEventListener('click', () => newPuzzle('ch'));
+$('c-close').addEventListener('click', () => { $('card').hidden = true; });
+$('c-share').addEventListener('click', async () => {
+  const txt = `夜市攤位規劃 第 ${qNo(date)} 題 ${date.slice(5).replace('-', '/')}\n🏮 ${P.N}×${P.N}・⏱ ${fmtT(t)}${hints ? `・💡×${hints}` : ''}\n${scoreOf(P.N, t, hints)} 分`;
+  let ok = false; try { await navigator.clipboard.writeText(txt); ok = true; } catch (e) {}
+  $('c-share').textContent = ok ? '已複製 ✓' : '複製失敗'; setTimeout(() => { $('c-share').textContent = '複製結果'; }, 1600);
+});
+
+/* ---------- 計時與開始 ---------- */
+function start() { ov.hidden = true; started = true; newPuzzle('daily'); }
+$('ov-btn').addEventListener('click', start);
+let last = performance.now(), saveT = 0;
+function loop(now) {
+  const dt = Math.min(.25, (now - last) / 1000); last = now;
+  if (started && !solved && !document.hidden) { t += dt; saveT += dt; if (saveT > 2) { saveT = 0; saveDaily(); } $('time').textContent = fmtT(t); }
+  requestAnimationFrame(loop);
+}
+addEventListener('resize', () => { if (P) fitBoard(); });
+P = genStalls(dailySize(date), dayNo(date) * 131 + 7); cells = new Array(P.N * P.N).fill(0); buildBoard(); render(); requestAnimationFrame(loop);
+
+
+})();
+</script>
+</body>
+</html>
