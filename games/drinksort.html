@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>手搖飲分層</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<style>
+/* 版面：夜市飲料攤吧台，杯子排一排或兩排；點一杯再點另一杯就倒料 */
+:root{--paper:#fff8e6;--ink:#2a2a2a;--text:#f6f3ea;--muted:#d7d0c0;--red:#e0483e;--ok:#3fa46a;--gold:#ffd23f;--accent:#d2691e;--accent2:#8a4210;
+  --display:"Chiron GoRound TC","Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color-scheme:dark}
+html{height:100%;box-sizing:border-box;background:#2a1a10}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{height:100%;margin:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px 12px;
+  background:radial-gradient(120% 50% at 50% 0%,#7a4a2a,#2a1a10 70%);color:var(--text);font-family:var(--display);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.hud{width:100%;max-width:560px;display:flex;align-items:center;gap:12px}
+.brand{flex:1;min-width:0;font-weight:900;font-size:1.05rem;letter-spacing:.06em;white-space:nowrap}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.stat span{font-size:.64rem;color:var(--muted);letter-spacing:.12em}
+.stat b{font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.lives{color:#ff6b6b;letter-spacing:.05em}
+.stage{position:relative;flex:1;min-height:0;width:100%;max-width:560px;border-radius:14px;overflow:hidden;touch-action:none;background:linear-gradient(#f7dfb0,#e7b77a);box-shadow:0 0 0 1px rgba(255,255,255,.15),0 20px 50px rgba(0,0,0,.5)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pill{position:absolute;padding:4px 10px;border-radius:999px;background:rgba(20,20,24,.72);font-weight:900;font-size:.85rem}
+.pill.l{left:10px;top:10px;color:var(--gold)}.pill.r{right:10px;top:10px;font-variant-numeric:tabular-nums}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:1rem;white-space:nowrap;text-shadow:0 2px 3px #000;animation:pop .9s ease-out forwards}
+.pop.perfect{color:var(--gold);font-size:1.15rem}.pop.ok{color:#fff}.pop.bad{color:#ff8a80;font-size:1.15rem}
+@keyframes pop{0%{transform:translate(-50%,-30%) scale(.7);opacity:0}20%{transform:translate(-50%,-60%) scale(1.05);opacity:1}100%{transform:translate(-50%,-150%);opacity:0}}
+.hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:.8rem;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
+.banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:7px 18px;border-radius:999px;background:var(--accent);color:#fff;font-weight:900;font-size:1.05rem;white-space:nowrap;animation:fade 1.7s ease-out forwards;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+@keyframes fade{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+.flash{position:absolute;inset:0;background:rgba(224,72,62,.35);animation:flash .35s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+.overlay{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%) rotate(-1deg);z-index:5;padding:18px 16px 14px;background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;max-height:94%;overflow:auto}
+.overlay h1{margin:0;font-weight:900;font-size:1.4rem;color:var(--accent)}
+.overlay p{margin:0;font-size:.92rem;line-height:1.7}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.steps div{background:#f1e9d2;border-radius:8px;padding:6px 3px;font-size:.76rem;line-height:1.4}
+.steps b{display:block;font-size:1rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:#f1e9d2;border-radius:6px;padding:4px 2px}.stats b{display:block;font-size:1.05rem}.stats span{font-size:.68rem;color:#6b5f48}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{appearance:none;border:0;border-radius:8px;background:var(--accent);color:#fff;font:900 1rem var(--display);padding:10px 20px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 var(--accent2)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--accent2)}
+.keys{font-size:.8rem;color:#6b5f48}
+.rec{color:var(--red);font-weight:900}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+#gl{height:calc(100% - 62px)}
+.bar{position:absolute;left:0;right:0;bottom:0;height:62px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;background:rgba(40,24,14,.92);pointer-events:auto}
+.tb{appearance:none;border:0;border-radius:10px;padding:9px 14px;background:#ffd23f;color:#3a2410;font:900 .95rem var(--display);box-shadow:0 3px 0 #a8861a;cursor:pointer;min-height:42px}
+.tb:active{transform:translateY(2px);box-shadow:0 1px 0 #a8861a}.tb:disabled{opacity:.4;cursor:default}
+.tb.alt{background:#f6f3ea;box-shadow:0 3px 0 #a89c84}
+.low{color:#ff6b6b;animation:blink .5s steps(2) infinite}@keyframes blink{50%{opacity:.4}}
+.banner{top:22%}
+
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">手搖飲分層</div>
+  <div class="stat"><span>時間</span><b id="time">120</b></div>
+  <div class="stat"><span>分數</span><b id="score">0</b></div>
+  <div class="stat"><span>最高</span><b id="best">0</b></div>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl"></canvas>
+  <div class="layer" id="layer">
+    <div class="pill l" id="lv">第 1 杯</div>
+    <div class="pill r" id="mv"></div>
+    <div class="bar"><button class="tb alt" id="b-undo" type="button">↶ 復原</button><button class="tb alt" id="b-reset" type="button">⟲ 重來</button><button class="tb" id="b-add" type="button">＋ 加一個空杯</button></div>
+  </div>
+  <section class="overlay" id="overlay">
+    <h1 id="ov-title">手搖飲分層</h1>
+    <div id="ov-text">
+      <p>夜市飲料攤開張！料全部混在一起了，把珍珠、椰果、仙草、奶蓋分好，每杯只裝同一種料。</p>
+      <div class="steps"><div><b>點一杯</b>選要倒的杯子</div><div><b>再點一杯</b>最上面的料<br>倒過去</div><div><b>裝滿 4 層</b>封膜出杯<br>加時間</div></div>
+      <p>只能倒在空杯，或最上面是同一種料的杯子上。步數越少星星越多，連續不用復原過關倍率會一直加。</p>
+    </div>
+    <div class="row"><button class="btn" id="ov-btn">開店</button><span class="keys">電腦：數字鍵選杯、Z 復原、R 重來</span></div>
+  </section>
+</main>
+<script>
+(() => {
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const stage = $('stage'), layer = $('layer'), ov = $('overlay'), cv = $('gl'), g = cv.getContext('2d');
+let actx = null;
+function tone(f1, f2 = f1, dur = .1, type = 'triangle', vol = .05, delay = 0) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), gn = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+const chime = (notes = [660, 880, 1175], gap = .07) => notes.forEach((f, n) => tone(f, undefined, .12, 'triangle', .05, n * gap));
+const FONT = '"Chiron GoRound TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+// 固定種子的亂數：每個人玩到的第 N 關都一樣
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const shuffle = (a, r = Math.random) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+const dayNo = k => Math.round(Date.parse(k + 'T12:00:00Z') / 864e5);
+// 畫布跟著舞台大小，處理高解析度螢幕
+let VW = 1, VH = 1, DPR = 1;
+function fit2d() { const r = cv.getBoundingClientRect(); if (!r.width) return false; VW = r.width; VH = r.height; DPR = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0); return true; }
+function pop(x, y, text, cls = 'ok', ms = 900) { const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function banner(text, ms = 1700) { const d = document.createElement('div'); d.className = 'banner'; d.textContent = text; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const postScore = (game, score) => { try { parent.postMessage({ type: 'arcade:score', game, score }, '*'); } catch (e) {} };   // 交給大廳上傳排行榜
+function gameOver(title, statsHtml, btn = '再玩一次') {
+  ov.hidden = false; $('ov-title').textContent = title; $('ov-text').innerHTML = statsHtml; $('ov-btn').textContent = btn;
+}
+const statsGrid = items => `<div class="stats">${items.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+
+
+/* ---------- 規則數值（見 手搖飲分層-GDD.md，皆待試玩調整） ---------- */
+const GAME = 'drinksort', CAP = 4, START_T = 120, CLEAR_T = 15, STAR_T = 3;
+const KINDS = [
+  { n: '珍珠', c: '#9a6a44', p: 'balls', pc: '#1e1410' },
+  { n: '椰果', c: '#eef4ef', p: 'cubes', pc: '#c9d6cc' },
+  { n: '仙草', c: '#2c2724', p: 'gloss', pc: 'rgba(255,255,255,.22)' },
+  { n: '奶蓋', c: '#fff4d2', p: 'waves', pc: '#e8d39c' },
+  { n: '芋圓', c: '#b996dc', p: 'balls', pc: '#7d4fae' },
+  { n: '布丁', c: '#f6c94a', p: 'top', pc: '#a8621e' },
+  { n: '紅豆', c: '#b0463d', p: 'beans', pc: '#5e1c18' },
+  { n: '抹茶', c: '#86b84e', p: 'dust', pc: '#4d7a24' },
+  { n: '芒果', c: '#f59a2c', p: 'cubes', pc: '#d36d0c' }
+];
+const kindsFor = lv => lv <= 1 ? 3 : lv === 2 ? 4 : lv === 3 ? 5 : lv <= 5 ? 6 : lv <= 7 ? 7 : lv <= 10 ? 8 : 9;
+
+/* ---------- 規則：倒料、判斷完成、用 DFS 找一組解 ---------- */
+const isDone = c => c.length === CAP && c.every(x => x === c[0]);
+const topRun = c => { let n = 0; while (n < c.length && c[c.length - 1 - n] === c[c.length - 1]) n++; return n; };
+function canPour(cs, i, j) {
+  if (i === j) return false; const a = cs[i], b = cs[j];
+  if (!a || !b || !a.length || b.length >= CAP || isDone(a)) return false;
+  return !b.length || b[b.length - 1] === a[a.length - 1];
+}
+function pour(cs, i, j) { const a = cs[i], b = cs[j], t = a[a.length - 1]; let n = 0; while (a.length && a[a.length - 1] === t && b.length < CAP) { b.push(a.pop()); n++; } return n; }
+const solvedAll = cs => cs.every(c => !c.length || isDone(c));
+function solve(start, limit = 40000, R = null) {
+  const seen = new Set(), path = []; let nodes = 0;
+  const key = cs => cs.map(c => c.join('')).sort().join('|');
+  function dfs(cs) {
+    if (solvedAll(cs)) return true;
+    if (++nodes > limit) return false;
+    const k = key(cs); if (seen.has(k)) return false; seen.add(k);
+    const mv = [];
+    for (let i = 0; i < cs.length; i++) for (let j = 0; j < cs.length; j++) {
+      if (!canPour(cs, i, j)) continue;
+      const run = topRun(cs[i]);
+      if (!cs[j].length && run === cs[i].length) continue;                // 整杯同一種倒進空杯：沒意義
+      const fill = cs[j].length + Math.min(run, CAP - cs[j].length);
+      mv.push([(fill === CAP && cs[j].length ? 0 : cs[j].length ? 1 : 2) + (R ? R() * .9 : 0), i, j]);
+    }
+    mv.sort((a, b) => a[0] - b[0]);
+    for (const [, i, j] of mv) { const ns = cs.map(c => c.slice()); pour(ns, i, j); path.push([i, j]); if (dfs(ns)) return true; path.pop(); }
+    return false;
+  }
+  return dfs(start.map(c => c.slice())) ? path.slice() : null;
+}
+// 關卡：關卡編號當種子；料隨機打散，確認有解才用
+function genLevel(lv) {
+  const k = kindsFor(lv);
+  for (let at = 0; at < 60; at++) {
+    const R = rng(lv * 7919 + at * 104729 + 17);
+    const ids = shuffle([...KINDS.keys()], R).slice(0, k), pool = [];
+    ids.forEach(id => { for (let i = 0; i < CAP; i++) pool.push(id); }); shuffle(pool, R);
+    const cups = []; for (let i = 0; i < k; i++) cups.push(pool.slice(i * CAP, i * CAP + CAP));
+    if (cups.some(c => topRun(c) >= 3)) continue;                         // 開局就快完成的杯子太簡單
+    cups.push([], []);
+    let sol = solve(cups); if (!sol) continue;
+    for (let n = 0; n < 12; n++) { const s2 = solve(cups, 8000, R); if (s2 && s2.length < sol.length) sol = s2; }   // 換幾種順序找比較短的解當標準
+    return { cups, par: sol.length, k };
+  }
+  return null;
+}
+
+/* ---------- 狀態 ---------- */
+let state = 'ready', lv = 1, L = null, cups = [], hist = [], moves = 0, sel = -1, anim = null, shake = null;
+let time = START_T, score = 0, streak = 0, clean = true, extraUsed = false, done = 0, stars3 = 0, bestStreak = 0, pause = 0;
+let best = store.get('drinksort.best', 0);
+$('best').textContent = best;
+const hud = () => {
+  $('time').textContent = Math.ceil(time); $('time').classList.toggle('low', time < 10 && state === 'play');
+  $('score').textContent = score; $('lv').textContent = `第 ${lv} 杯` + (streak ? `・連續 ×${(1 + Math.min(streak, 5) * .1).toFixed(1)}` : '');
+  $('mv').textContent = `步數 ${moves}／標準 ${L ? L.par : '-'}`;
+  $('b-undo').disabled = !hist.length || !!anim; $('b-add').disabled = extraUsed || state !== 'play';
+};
+function loadLevel() {
+  L = genLevel(lv) || genLevel(lv + 1000); cups = L.cups.map(c => c.slice()); hist = []; moves = 0; sel = -1; anim = null; clean = true; layout(); hud();
+}
+
+/* ---------- 版面：杯子排一排或兩排 ---------- */
+let cupsXY = [], CW = 60, CH = 120;
+function layout() {
+  if (!fit2d()) return;
+  const n = cups.length, rows = n > 6 ? 2 : 1, per = Math.ceil(n / rows);
+  CW = Math.min(86, (VW - 24) / per * .8); CH = Math.min(CW * 2.05, (VH - 60) / rows * .62);
+  CW = Math.min(CW, CH / 1.6);
+  cupsXY = [];
+  for (let i = 0; i < n; i++) {
+    const r = rows === 1 ? 0 : (i < per ? 0 : 1), inRow = rows === 1 ? n : (r === 0 ? per : n - per), k = r === 0 ? i : i - per;
+    const gap = VW / (inRow + 1), y = rows === 1 ? VH * .66 : (r === 0 ? VH * .43 : VH * .86);
+    cupsXY.push({ x: gap * (k + 1), y });
+  }
+}
+
+/* ---------- 畫圖 ---------- */
+function cupPath(x, y, w, h) { const b = w * .78; g.beginPath(); g.moveTo(x - w / 2, y - h); g.lineTo(x + w / 2, y - h); g.lineTo(x + b / 2, y - 4); g.quadraticCurveTo(x + b / 2, y, x + b / 2 - 4, y); g.lineTo(x - b / 2 + 4, y); g.quadraticCurveTo(x - b / 2, y, x - b / 2, y - 4); g.closePath(); }
+function pattern(K, x0, y0, w, h, seed) {
+  const R = rng(seed); g.fillStyle = K.pc; g.strokeStyle = K.pc;
+  if (K.p === 'balls') for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(x0 + w * (.1 + R() * .8), y0 + h * (.25 + R() * .55), Math.max(2.5, w * .075), 0, 7); g.fill(); }
+  else if (K.p === 'cubes') { g.globalAlpha = .8; for (let i = 0; i < 6; i++) { const s = w * .12; g.lineWidth = 1.5; g.strokeRect(x0 + w * (.08 + R() * .75), y0 + h * (.2 + R() * .5), s, s); } g.globalAlpha = 1; }
+  else if (K.p === 'gloss') { g.lineWidth = 2; for (let i = 0; i < 2; i++) { const xx = x0 + w * (.2 + R() * .5); g.beginPath(); g.moveTo(xx, y0 + h * .75); g.lineTo(xx + w * .15, y0 + h * .25); g.stroke(); } }
+  else if (K.p === 'waves') { g.lineWidth = 1.8; for (const f of [.35, .7]) { g.beginPath(); for (let x = 0; x <= w; x += 3) g.lineTo(x0 + x, y0 + h * f + Math.sin(x * .35 + seed) * 2); g.stroke(); } }
+  else if (K.p === 'top') { g.fillRect(x0, y0, w, Math.max(3, h * .2)); }
+  else if (K.p === 'beans') for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(x0 + w * (.08 + R() * .84), y0 + h * (.2 + R() * .6), 3, 2, R() * 3, 0, 7); g.fill(); }
+  else if (K.p === 'dust') for (let i = 0; i < 18; i++) g.fillRect(x0 + w * R(), y0 + h * R(), 2, 2);
+}
+function drawCup(i, x, y, c, lift = 0, tilt = 0) {
+  const w = CW, h = CH, lh = h * .86 / CAP; y -= lift;
+  g.save(); g.translate(x, y); g.rotate(tilt); g.translate(-x, -y);
+  // 影子
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(x, y + lift + 3, w * .45, 5, 0, 0, 7); g.fill();
+  g.save(); cupPath(x, y, w, h); g.clip();
+  g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(x - w, y - h, w * 2, h);
+  c.forEach((k, li) => { const K = KINDS[k], yy = y - (li + 1) * lh; g.fillStyle = K.c; g.fillRect(x - w, yy, w * 2, lh + .6); pattern(K, x - w / 2, yy, w, lh, i * 31 + li * 7 + k); });
+  g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(x - w * .36, y - h * .92, w * .08, h * .82);
+  g.restore();
+  cupPath(x, y, w, h); g.lineWidth = 2.5; g.strokeStyle = sel === i ? '#ffd23f' : 'rgba(255,255,255,.92)'; g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.fillRect(x - w / 2 - 2, y - h - 3, w + 4, 4);
+  if (isDone(c)) {                                                         // 封膜＋吸管＋名字
+    const K = KINDS[c[0]];
+    g.fillStyle = '#e0483e'; g.save(); g.translate(x + w * .12, y - h); g.rotate(.22); g.fillRect(-3, -h * .45, 6, h * .55); g.restore();
+    rrect(x - w / 2 - 3, y - h - 8, w + 6, 10, 3); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#e0483e'; g.lineWidth = 1.5; g.stroke();
+    g.fillStyle = '#3a2410'; g.font = `900 ${Math.max(11, w * .22)}px ${FONT}`; g.textAlign = 'center'; g.fillText(K.n, x, y + 18 + lift);
+  }
+  g.restore();
+}
+function draw(t) {
+  g.clearRect(0, 0, VW, VH);
+  // 攤位：木頭吧台
+  const shelf = y => { g.fillStyle = '#8a5a34'; g.fillRect(0, y + 2, VW, 10); g.fillStyle = '#6a4024'; g.fillRect(0, y + 12, VW, 5); };
+  [...new Set(cupsXY.map(p => p.y))].forEach(shelf);
+  g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `900 15px ${FONT}`; g.textAlign = 'center'; g.fillText('🧋 每杯只裝同一種料，裝滿 4 層就出杯', VW / 2, 54);
+  cupsXY.forEach((p, i) => {
+    if (anim && anim.i === i) return;
+    let x = p.x; if (shake && shake.i === i) x += Math.sin(t * 60) * 5 * shake.t / .3;
+    drawCup(i, x, p.y, cups[i], sel === i ? 14 : 0);
+  });
+  if (anim) {                                                              // 倒料：來源杯移到目標杯上方傾斜，流一條料下去
+    const a = cupsXY[anim.i], b = cupsXY[anim.j], k = Math.min(1, anim.t / .12), side = b.x >= a.x ? -1 : 1;
+    const x = a.x + (b.x + side * CW * .55 - a.x) * k, y = a.y + (b.y - CH * .55 - a.y) * k;
+    if (anim.t > .12) { g.strokeStyle = KINDS[anim.kind].c; g.lineWidth = 6; g.beginPath(); g.moveTo(x - side * CW * .5, y - CH * .9); g.lineTo(b.x, b.y - CH * .3); g.stroke(); }
+    drawCup(anim.i, x, y, cups[anim.i], 0, -side * k * .9);
+  }
+}
+
+/* ---------- 操作 ---------- */
+function tryPour(i, j, instant = false) {
+  if (anim || state !== 'play' || !canPour(cups, i, j)) return false;
+  hist.push(cups.map(c => c.slice())); sel = -1;
+  const kind = cups[i][cups[i].length - 1];
+  if (instant) { finishPour(i, j); return true; }
+  anim = { i, j, t: 0, kind }; tone(520, 300, .25, 'sine', .04); hud(); return true;
+}
+function finishPour(i, j) {
+  pour(cups, i, j); moves++; anim = null;
+  if (isDone(cups[j])) { const p = cupsXY[j]; pop(p.x, p.y - CH - 20, KINDS[cups[j][0]].n + ' 完成！', 'ok'); chime([784, 988]); }
+  hud(); if (solvedAll(cups)) clearLevel();
+}
+function clearLevel() {
+  const st = moves <= L.par ? 3 : moves <= L.par + 4 ? 2 : 1, mul = [1, 1, 1.2, 1.5][st];
+  if (clean) streak++; else streak = 0; bestStreak = Math.max(bestStreak, streak);
+  const pts = Math.round((50 + 15 * L.k) * mul * (1 + Math.min(streak, 5) * .1));
+  score += pts; done++; if (st === 3) stars3++; time += CLEAR_T + STAR_T * st;
+  banner(`第 ${lv} 杯完成 ${'★'.repeat(st)}${'☆'.repeat(3 - st)}  +${pts}`, 1300); chime([660, 880, 1175, 1568]);
+  pause = 1.2; lv++; setTimeout(() => { if (state === 'play') loadLevel(); }, 1100); hud();
+}
+function hit(px, py) {
+  let bi = -1, bd = 1e9;
+  cupsXY.forEach((p, i) => { const dx = Math.abs(px - p.x), dy = py - (p.y - CH / 2); if (dx < CW * .7 && Math.abs(dy) < CH * .75) { const d = dx + Math.abs(dy) * .3; if (d < bd) { bd = d; bi = i; } } });
+  return bi;
+}
+function tap(i) {
+  if (state !== 'play' || anim || pause > 0 || i < 0) { if (i < 0) sel = -1; return; }
+  if (sel < 0) { if (cups[i].length && !isDone(cups[i])) { sel = i; tone(700, 760, .05); } else shake = { i, t: .3 }; return; }
+  if (sel === i) { sel = -1; return; }
+  if (tryPour(sel, i)) return;
+  if (cups[i].length && !isDone(cups[i])) { sel = i; tone(700, 760, .05); } else { shake = { i, t: .3 }; tone(200, 160, .12, 'square', .03); }
+}
+cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); tap(hit(e.clientX - r.left, e.clientY - r.top)); });
+$('b-undo').addEventListener('click', () => { if (!hist.length || anim || state !== 'play') return; cups = hist.pop(); moves++; clean = false; sel = -1; streak = 0; layout(); hud(); tone(400, 300, .08); });
+$('b-reset').addEventListener('click', () => { if (state !== 'play' || anim) return; cups = L.cups.map(c => c.slice()); if (L.extra) cups.push([]); hist = []; moves = 0; sel = -1; clean = false; streak = 0; layout(); hud(); });
+$('b-add').addEventListener('click', () => { if (extraUsed || state !== 'play' || anim) return; extraUsed = true; L.extra = true; cups.push([]); hist = hist.map(h => [...h, []]); layout(); hud(); tone(500, 800, .15); });
+addEventListener('keydown', e => {
+  if (e.key === 'z' || e.key === 'Z') $('b-undo').click(); else if (e.key === 'r' || e.key === 'R') $('b-reset').click();
+  else if (/^[0-9]$/.test(e.key)) tap(e.key === '0' ? 9 : +e.key - 1);
+  else if ((e.key === 'Enter' || e.key === ' ') && state !== 'play') { e.preventDefault(); start(); }
+});
+
+/* ---------- 流程 ---------- */
+function start() {
+  ov.hidden = true; state = 'play'; lv = 1; time = START_T; score = 0; streak = 0; extraUsed = false; done = 0; stars3 = 0; bestStreak = 0; pause = 0; loadLevel();
+}
+function end() {
+  state = 'over'; sel = -1; anim = null; postScore(GAME, score);
+  const rec = score > best; if (rec) { best = score; store.set('drinksort.best', best); $('best').textContent = best; }
+  gameOver(rec && score ? '打烊！新紀錄 🎉' : '打烊了！', `<p>今天做了 <b>${done}</b> 杯，得到 <b class="rec">${score}</b> 分。</p>` +
+    statsGrid([[done, '做好幾杯'], [stars3, '三星'], [bestStreak, '最長連續'], [best, '最高紀錄']]), '再開一次店');
+  hud();
+}
+$('ov-btn').addEventListener('click', start);
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (state === 'play') {
+    if (pause > 0) pause -= dt; else { const before = Math.ceil(time); time -= dt; if (time < 10 && Math.ceil(time) !== before) tone(880, 880, .05, 'square', .03); }
+    if (time <= 0) { time = 0; end(); }
+    if (anim) { anim.t += dt; if (anim.t >= .38) finishPour(anim.i, anim.j); }
+    if (shake) { shake.t -= dt; if (shake.t <= 0) shake = null; }
+    if (Math.floor(now / 250) !== Math.floor((now - dt * 1000) / 250)) hud();
+  }
+  draw(now / 1000); requestAnimationFrame(loop);
+}
+addEventListener('resize', layout);
+L = genLevel(1); cups = L.cups.map(c => c.slice()); layout(); hud(); requestAnimationFrame(loop);
+
+
+})();
+</script>
+</body>
+</html>
