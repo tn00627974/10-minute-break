@@ -38,7 +38,8 @@ export const GOALS = {
   ninegrid: [300, 900],     // 夜市九宮格（分）← 猜的，上線後再調
   eraser: [300, 900],       // 擦膠大戰（分）← 猜的，上線後再調
   freezetag: [400, 1200],   // 閃電布丁（分）← 猜的，上線後再調
-  spintop: [300, 900]       // 戰鬥陀螺（分）← 猜的，上線後再調
+  spintop: [300, 900],      // 戰鬥陀螺（分）← 猜的，上線後再調
+  shrimp: [300, 800]        // 釣蝦場（分）← 猜的，上線後再調
 };
 const needOf = lv => 100 + 20 * lv;                          // 從 lv 升到 lv+1 需要的夜市券
 export function levelOf(xp) {
