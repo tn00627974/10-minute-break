@@ -35,7 +35,8 @@ export const GOALS = {
   dismissal: [1000, 3000],  // 放學路隊（分）← 猜的，上線後再調
   stalls: [400, 800],       // 夜市攤位規劃（分）← 猜的，上線後再調
   groups: [500, 900],       // 四個一組（分）← 猜的，上線後再調
-  ninegrid: [300, 900]      // 夜市九宮格（分）← 猜的，上線後再調
+  ninegrid: [300, 900],     // 夜市九宮格（分）← 猜的，上線後再調
+  eraser: [300, 900]        // 擦膠大戰（分）← 猜的，上線後再調
 };
 const needOf = lv => 100 + 20 * lv;                          // 從 lv 升到 lv+1 需要的夜市券
 export function levelOf(xp) {
