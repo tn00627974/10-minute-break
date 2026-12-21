@@ -193,6 +193,22 @@ export async function savePlayer(uid, data) {
   await F.setDoc(F.doc(db, 'players', uid), { ...rest, createdAt: createdAt || F.serverTimestamp(), updatedAt: F.serverTimestamp() });
 }
 
+// 我的寵物：pets/{uid}，每個 uid 一隻（平台功能，不是排行榜遊戲）；只有本人能讀寫
+export async function loadPet(uid) {
+  if (isMock) return mdb.get('pets/' + uid);
+  const { F, db } = await firestore();
+  const snap = await F.getDoc(F.doc(db, 'pets', uid));
+  if (!snap.exists()) return null;
+  const { updatedAt, ...pet } = snap.data();                 // Timestamp 傳不進 iframe，拿掉
+  return pet;
+}
+export async function savePet(uid, pet) {
+  const { updatedAt, ...rest } = pet;
+  if (isMock) { mdb.set('pets/' + uid, { ...rest, updatedAt: Date.now() }); return; }
+  const { F, db } = await firestore();
+  await F.setDoc(F.doc(db, 'pets', uid), { ...rest, updatedAt: F.serverTimestamp() });
+}
+
 // 每款週榜：leaderboards/{board}@{週}/entries/{uid}，entry = { name, score, lv, badge, crown }
 export async function submitWeekly(board, uid, entry, week = weekKey()) {
   const id = `${board}@${week}`;

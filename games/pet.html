@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>抽屜寵物機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE 懷舊、俏皮的 90 年代下課玩具
+   IDEA 打開課桌抽屜，裡面藏著一台彩色螢幕的電子寵物
+   PICTURE 蛋形機身＋彩色點陣教室小房間，佔滿首屏
+   COLOUR+TYPE 木頭抽屜底、機身顏色跟著寵物換；Huninn 圓體
+   LAYOUT 機身左、飼育手冊右，窄螢幕上下堆疊 */
+:root{color-scheme:light dark;--bg:light-dark(#c98b4e,#2a1c12);--ink:light-dark(#2b1d12,#f3e6d6);--paper:light-dark(#fffaf0,#1f1813);--line:light-dark(#dfe7f1,#32302c);--soft:light-dark(#e5d6c4,#4a3b2e);--pink:#ff4f86;--accent:#2fb7a8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(0,0,0,.06) 118px 121px),var(--bg);color:var(--ink);font:16px/1.55 "Huninn","Noto Sans TC",sans-serif;overflow-x:clip;min-height:100vh}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{padding:24px max(5vw,16px) 0;max-width:1240px;margin:0 auto;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.top h1{margin:0;font-size:clamp(32px,6vw,48px);line-height:1.05;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+.top p{margin:0;color:light-dark(#4a2f18,#d9c2a8)}
+.wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);padding:28px max(5vw,16px) 48px;max-width:1240px;margin:0 auto;align-items:start}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="top"><h1>抽屜寵物機</h1><p>上課偷偷養、下課趕快餵。牠的時間不會暫停。</p></header>
+<main class="wrap">
+
+<style>
+.stage{display:flex;flex-direction:column;align-items:center;padding-top:18px}
+.egg{--s1:#ff7aa8;--s2:#e04f82;position:relative;width:min(100%,420px);padding:clamp(40px,13%,60px) 9% clamp(36px,11%,52px);background:radial-gradient(circle at 28% 18%,rgba(255,255,255,.45) 0 9%,transparent 24%),radial-gradient(rgba(255,255,255,.4) 1.6px,transparent 2.2px) 0 0/22px 22px,linear-gradient(160deg,var(--s1),var(--s2));border-radius:50% 50% 46% 46%/56% 56% 44% 44%;box-shadow:inset -14px -18px 0 rgba(0,0,0,.12),inset 10px 10px 0 rgba(255,255,255,.22),0 16px 0 rgba(0,0,0,.2);transition:background .4s}
+.ring{position:absolute;top:-24px;left:50%;width:36px;height:36px;margin-left:-18px;border:6px solid #e2e2e2;border-radius:50%;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.bezel{background:#fbf6f1;border-radius:24px;padding:6px 10px;box-shadow:inset 0 3px 0 rgba(0,0,0,.12)}
+.icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.ic{appearance:none;border:0;background:none;padding:3px 0;min-height:48px;border-radius:12px;display:grid;justify-items:center;align-content:center;gap:1px;cursor:pointer;color:#7a5f55;font:13px/1.1 "Huninn",sans-serif}
+.ic canvas{width:24px;height:24px;image-rendering:pixelated;opacity:.35}
+.ic.sel{background:#ffe3c2;color:#3a2a22}.ic.sel canvas{opacity:1}
+.ic.call{cursor:default}.ic.call.on canvas{opacity:1;animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+.ic:focus-visible,.btn:focus-visible,.chip:focus-visible,.opt:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#lcd{display:block;width:100%;aspect-ratio:64/44;border-radius:8px;image-rendering:pixelated;margin:4px 0;background:#1d1a18;box-shadow:0 0 0 3px #3a2f2a}
+.btns{display:flex;justify-content:center;align-items:flex-start;gap:clamp(16px,6vw,30px);margin-top:22px}
+.btn{width:56px;height:56px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff7c2,#ffd23f 60%,#e0a800);box-shadow:0 5px 0 #a87a00;font:700 17px "Noto Sans TC",sans-serif;color:#6b4a00;cursor:pointer;touch-action:manipulation}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #a87a00}
+.btn:nth-child(2){margin-top:16px}
+.hint{margin:22px 0 0;color:light-dark(#3d2614,#e2cfb9);font-size:15px;text-align:center;max-width:420px}
+</style>
+<section class="stage">
+  <div class="egg" id="shell">
+    <div class="ring"></div>
+    <div class="bezel">
+      <div class="icons" id="icTop"></div>
+      <canvas id="lcd" aria-label="電子寵物螢幕"></canvas>
+      <div class="icons" id="icBot"></div>
+    </div>
+    <div class="btns">
+      <button class="btn" data-b="0" aria-label="A 換選項">A</button>
+      <button class="btn" data-b="1" aria-label="B 確定">B</button>
+      <button class="btn" data-b="2" aria-label="C 取消">C</button>
+    </div>
+  </div>
+  <p class="hint" id="hint"></p>
+</section>
+
+<style>
+.card{background:var(--paper);border-radius:14px;padding:22px clamp(16px,3vw,28px);box-shadow:0 10px 0 rgba(0,0,0,.15);background-image:linear-gradient(var(--line) 1px,transparent 1px);background-size:100% 34px;background-position:0 60px}
+.card h2{margin:0 0 2px;font-size:28px;line-height:1.15}
+.desc{margin:0 0 12px;opacity:.8}
+.name{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.name input{font:inherit;font-size:16px;flex:1;padding:8px 12px;border:2px solid var(--soft);border-radius:10px;background:var(--paper);color:inherit;min-height:44px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:34px}
+.hearts{letter-spacing:3px;color:var(--pink);font-size:20px;white-space:nowrap}
+.bar{flex:1;max-width:190px;height:12px;border-radius:6px;background:light-dark(#f1e3d3,#3a2e24);overflow:hidden;margin-left:auto}.bar i{display:block;height:100%;background:var(--pink);transition:width .4s}
+.log{list-style:none;margin:14px 0 0;padding:0}.log li{min-height:34px;display:flex;align-items:center}.log li:first-child{font-weight:700}.log li:not(:first-child){opacity:.65}
+.opts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+@media(max-width:420px){.opts{gap:5px}.opt{font-size:13px;padding:6px 1px 4px;border-radius:10px}.opt span{white-space:nowrap;letter-spacing:-.06em}}
+.opt{appearance:none;font:inherit;font-size:15px;color:inherit;background:var(--paper);border:2px solid var(--soft);border-radius:14px;padding:8px 4px 6px;display:grid;justify-items:center;gap:2px;cursor:pointer;min-height:44px}
+.opt canvas{width:100%;max-width:72px;aspect-ratio:36/30;image-rendering:pixelated}
+.opt.on{border-color:var(--accent);background:light-dark(#e7f7f5,#183330)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.chip{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--soft);background:var(--paper);color:inherit;cursor:pointer}
+.chip.on,.chip.go{background:var(--accent);border-color:var(--accent);color:#fff}
+.small{font-size:14px;opacity:.75;margin:14px 0 0}
+[hidden]{display:none!important}
+</style>
+<section class="card" aria-live="polite">
+  <h2 id="title"></h2>
+  <p class="desc" id="desc"></p>
+  <div id="picker" hidden>
+    <div class="opts" id="opts"></div>
+    <button class="chip go" id="go">就決定是你了</button>
+  </div>
+  <div id="stats">
+    <div class="name"><label for="nm">名字</label><input id="nm" maxlength="8" placeholder="幫牠取個名字" autocomplete="off"></div>
+    <div class="row"><span>年齡</span><b id="age"></b></div>
+    <div class="row"><span>飽足</span><span class="hearts" id="hh"></span></div>
+    <div class="row"><span>心情</span><span class="hearts" id="hm"></span></div>
+    <div class="row"><span>好感</span><span class="bar"><i id="ab"></i></span><b id="af"></b></div>
+    <div class="row"><span>照顧失誤</span><b id="mis"></b></div>
+    <div class="row"><span>電子寵物時間</span><b id="clk"></b></div>
+  </div>
+  <ul class="log" id="log"></ul>
+  <button class="chip go" id="again" type="button" hidden>孵新的蛋</button>
+  <div class="tools" id="devtools" hidden><span>測試快轉</span><button class="chip" data-sp="1">×1</button><button class="chip" data-sp="60">×60</button><button class="chip" data-sp="600">×600</button><button class="chip" id="reset"></button></div>
+  <p class="small">每個人養一隻，選好就不能換。23:00–07:00 牠會睡覺，記得關燈；關掉網頁時間照樣在走，太久沒照顧牠會離家出走。</p>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const hexInt=h=>parseInt(h.slice(1),16);
+
+// ===== 調色盤 =====
+const OUT=hexInt('#3a2a2e'),WHITE=0xffffff,DARK=hexInt('#2a1f22'),PINK=hexInt('#ff9eb5'),BLUSH=hexInt('#ffb3c4'),RED=hexInt('#e8484f'),MOUTH=hexInt('#d9475b'),TEAR=hexInt('#6cc4ff'),NAVY=hexInt('#2d3f73'),GOLD=hexInt('#ffcf3f'),HAIR=hexInt('#4a3426'),ORANGE=hexInt('#ff9a3c'),BAND=hexInt('#f2d0a4');
+const WALL=hexInt('#fbe8c8'),WAIN=hexInt('#f0cf9e'),RAIL=hexInt('#c99b63'),FLOOR=hexInt('#d9a066'),FL2=hexInt('#c48749'),FL3=hexInt('#bd8046'),SHADOW=hexInt('#b47a40');
+const FRAME=hexInt('#9a6640'),SKY=hexInt('#9fdcff'),NSKY=hexInt('#23305f'),MOON=hexInt('#fff2a6'),STAR=hexInt('#fff8d8'),BOARD=hexInt('#2f6153'),CHALK=hexInt('#e9f2ea');
+const BLACK=hexInt('#2b2b2b'),TAN=hexInt('#d9b48a'),PINK2=hexInt('#ff8fb0');
+const BR=hexInt('#8b5a2b'),BR2=hexInt('#6b4220'),BR3=hexInt('#b07a45'),STINK=hexInt('#9bb07a'),WATER=hexInt('#7cc7ff');
+const PAL={k:OUT,w:WHITE,p:hexInt('#ff5d8f'),h:hexInt('#ffc2d4'),g:hexInt('#2f6b3a'),y:hexInt('#ffd45c'),c:hexInt('#8b4a1d'),l:hexInt('#bfe6ff'),b:hexInt('#5fb8ff'),z:hexInt('#e8f4ff'),G:hexInt('#36c26b'),R:hexInt('#ff4d5e'),v:hexInt('#9b6ad6'),e:hexInt('#f7f1e6')};
+
+// ===== 寵物種類 =====
+// c = [主色, 陰影, 亮色]；egg = [蛋殼, 蛋陰影, 斑點]；shell = 機身漸層
+const SPEC={
+chick:{name:'小雞',short:'雞',desc:'吵吵鬧鬧的小雞，最愛吃飯糰。',c:['#ffd84a','#efb22e','#fff3a8'],feet:'#ff9a3c',egg:['#fff6d6','#ecd59b','#ffcf3f'],shell:['#ffd54a','#f0a01c'],beak:true,
+  back(p){ell(p.x-p.Rx+.9,p.by+p.Ry*.25,2.3*p.s,3.2*p.s,p.c[1]);ell(p.x+p.Rx-.9,p.by+p.Ry*.25,2.3*p.s,3.2*p.s,p.c[1])},
+  front(p){const t=p.by-p.Ry;tri(p.x-1.8,t+1.4,p.x-.7,t-2.8*p.s,p.x+.5,t+1.4,p.c[0]);tri(p.x-.2,t+1.2,p.x+1.8,t-1.9*p.s,p.x+1.9,t+1.6,p.c[0])},
+  detail(p,f,m){const cx=Math.round(p.x),y=Math.round(p.by+p.Ry*.15);put(cx-1,y,ORANGE);put(cx,y,ORANGE);
+    if(m==='open'){[-2,-1,0,1].forEach(d=>put(cx+d,y+1,d<-1||d>0?ORANGE:DARK));put(cx-1,y+2,ORANGE);put(cx,y+2,ORANGE)}else[-2,-1,0,1].forEach(d=>put(cx+d,y+1,ORANGE))}},
+cat:{name:'貓咪',short:'貓',desc:'愛睡午覺的橘貓，摸摸會呼嚕。',c:['#ffab52','#e5822c','#ffd9a6'],egg:['#fff0f4','#ecc8d3','#ff9f5a'],shell:['#ffa8c5','#ec6f9b'],
+  back(p){for(let i=0;i<7;i++){const t=i/6;ell(p.x+p.Rx-1+t*4*p.s,p.by+p.Ry*.55-t*t*8*p.s,1.4*p.s,1.4*p.s,i>4?p.c[1]:p.c[0])}},
+  front(p){const t=p.by-p.Ry;for(const d of[-1,1]){tri(p.x+d*p.Rx*.88,t+p.Ry*.5,p.x+d*p.Rx*.62,t-3.4*p.s,p.x+d*p.Rx*.05,t+p.Ry*.15,p.c[0]);tri(p.x+d*p.Rx*.72,t+p.Ry*.32,p.x+d*p.Rx*.6,t-1.6*p.s,p.x+d*p.Rx*.32,t+p.Ry*.22,PINK)}},
+  detail(p){const cx=Math.round(p.x),t=Math.round(p.by-p.Ry)+1,my=Math.round(p.by+p.Ry*.32);put(cx-1,t,p.c[1]);put(cx,t,p.c[1]);put(cx-1,t+1,p.c[1]);put(cx,t+1,p.c[1]);if(p.s>.7){put(cx-4,t+1,p.c[1]);put(cx+3,t+1,p.c[1])}put(cx-1,my-1,PINK);put(cx,my-1,PINK)}},
+shiba:{name:'柴犬',short:'柴',desc:'尾巴捲捲的柴犬，精力旺盛。',c:['#e9a25f','#c47c3c','#fff3df'],feet:'#fff3df',egg:['#fff4e8','#e8cdb0','#c97e3d'],shell:['#ffb57a','#e8823f'],
+  back(p){ell(p.x+p.Rx-.6,p.by-p.Ry*.15,2.8*p.s,2.8*p.s,p.c[0]);ell(p.x+p.Rx-.6,p.by-p.Ry*.15,1.1*p.s,1.1*p.s,p.c[2])},
+  front(p){const t=p.by-p.Ry;ell(p.x,p.by+p.Ry*.4,p.Rx*.62,p.Ry*.42,p.c[2]);for(const d of[-1,1]){tri(p.x+d*p.Rx*.82,t+p.Ry*.42,p.x+d*p.Rx*.58,t-2.7*p.s,p.x+d*p.Rx*.12,t+p.Ry*.2,p.c[0]);tri(p.x+d*p.Rx*.68,t+p.Ry*.3,p.x+d*p.Rx*.57,t-1*p.s,p.x+d*p.Rx*.36,t+p.Ry*.25,p.c[2])}},
+  detail(p,f){const cx=Math.round(p.x),my=Math.round(p.by+p.Ry*.32),ey=Math.round(p.by-p.Ry*.18),off=Math.max(2,Math.round(p.Rx*.42)),w=p.s<.7?1:2;if(f!=='happy'){put(cx-off-w,ey-2,p.c[2]);put(cx+off+w-1,ey-2,p.c[2])}put(cx-1,my-1,DARK);put(cx,my-1,DARK)}},
+rabbit:{name:'兔子',short:'兔',desc:'耳朵長長的白兔，有點怕生。',c:['#fbfbff','#d8d9e8','#ffffff'],egg:['#f8f6ff','#d9d2ef','#ff9eb5'],shell:['#c9b8ff','#8f78e6'],
+  back(p){ell(p.x+p.Rx-.3,p.by+p.Ry*.5,1.9*p.s,1.9*p.s,p.c[0])},
+  front(p){for(const d of[-1,1]){ell(p.x+d*2.7*p.s,p.by-p.Ry-3.6*p.s,1.9*p.s,4.8*p.s,p.c[0]);ell(p.x+d*2.7*p.s,p.by-p.Ry-3.2*p.s,.85*p.s,3.4*p.s,PINK)}},
+  detail(p){const cx=Math.round(p.x),my=Math.round(p.by+p.Ry*.32);put(cx-1,my-1,PINK);put(cx,my-1,PINK)}},
+dino:{name:'小恐龍',short:'龍',desc:'綠色小恐龍，背上有橘色小刺。',c:['#7fd36b','#56a948','#d9f6b3'],egg:['#f2fff4','#c7e6cd','#56a948'],shell:['#8fe0c2','#3fb592'],
+  back(p){tri(p.x+p.Rx-1.5,p.by-p.Ry*.05,p.x+p.Rx+5.5*p.s,p.by+p.Ry*.95,p.x+p.Rx-1.5,p.by+p.Ry*.9,p.c[0]);
+    for(const a of[-1.75,-1.2,-.65]){const cx=p.x+p.Rx*Math.cos(a),cy=p.by+p.Ry*Math.sin(a),nx=Math.cos(a),ny=Math.sin(a),k=1.4*p.s;tri(cx-ny*k-nx*.5,cy+nx*k-ny*.5,cx+nx*2.6*p.s,cy+ny*2.6*p.s,cx+ny*k-nx*.5,cy-nx*k-ny*.5,ORANGE)}},
+  front(p){ell(p.x,p.by+p.Ry*.38,p.Rx*.55,p.Ry*.48,p.c[2])},
+  detail(p){const cx=Math.round(p.x),my=Math.round(p.by+p.Ry*.32);put(cx-2,my-2,p.c[1]);put(cx+1,my-2,p.c[1])}},
+penguin:{name:'企鵝',short:'企鵝',desc:'走路搖搖擺擺的企鵝，怕熱愛吃魚。',c:['#3b4a6b','#28334d','#5a6b8f'],feet:'#ff9a3c',egg:['#f4f8ff','#cdd9ee','#3b4a6b'],shell:['#8fc7ff','#4a8fe0'],
+  back(p){ell(p.x-p.Rx+.8,p.by+p.Ry*.3,2*p.s,3.4*p.s,p.c[1]);ell(p.x+p.Rx-.8,p.by+p.Ry*.3,2*p.s,3.4*p.s,p.c[1])},
+  front(p){ell(p.x,p.by+p.Ry*.18,p.Rx*.7,p.Ry*.74,WHITE)},
+  detail(p){const cx=Math.round(p.x),y=Math.round(p.by+p.Ry*.12);put(cx-1,y,ORANGE);put(cx,y,ORANGE)}},
+panda:{name:'熊貓',short:'熊貓',desc:'抱著竹子睡覺的熊貓，黑眼圈是天生的。',c:['#fbfbfb','#dcdce4','#ffffff'],feet:'#2b2b2b',egg:['#ffffff','#dcdce4','#2b2b2b'],shell:['#c8f0d8','#5cc08e'],
+  back(p){for(const d of[-1,1])ell(p.x+d*p.Rx*.66,p.by-p.Ry*.78,2.5*p.s,2.4*p.s,BLACK)},
+  front(p){const off=Math.max(2,Math.round(p.Rx*.42)),ey=p.by-p.Ry*.18;for(const d of[-1,1])ell(p.x+d*(off+.6),ey+1.2*p.s,2.3*p.s,2.1*p.s,BLACK)},
+  detail(p){const cx=Math.round(p.x),my=Math.round(p.by+p.Ry*.32);put(cx-1,my-1,BLACK);put(cx,my-1,BLACK)}},
+pig:{name:'小豬',short:'豬',desc:'粉紅小豬，聞到飯糰就跑過來。',c:['#ffb3c7','#ef88a6','#ffd9e4'],egg:['#fff3f6','#efcfd8','#ff8fb0'],shell:['#ffd0a8','#f59b6b'],
+  back(p){ell(p.x+p.Rx-.2,p.by+p.Ry*.35,1.4*p.s,1.4*p.s,p.c[1])},
+  front(p){const t=p.by-p.Ry;for(const d of[-1,1])tri(p.x+d*p.Rx*.85,t+p.Ry*.45,p.x+d*p.Rx*.8,t-1.8*p.s,p.x+d*p.Rx*.3,t+p.Ry*.2,p.c[1]);ell(p.x,p.by+p.Ry*.22,2.8*p.s,1.9*p.s,PINK2)},
+  detail(p){const cx=Math.round(p.x),y=Math.round(p.by+p.Ry*.22);put(cx-2,y,DARK);put(cx+1,y,DARK)},nomouth:true},
+bear:{name:'台灣黑熊',short:'黑熊',desc:'胸口有白色 V 字的台灣黑熊，力氣很大。',c:['#4a3c36','#352a26','#6a5a52'],egg:['#f6f1ec','#d9cfc6','#4a3c36'],shell:['#b8a48f','#7a6250'],eyeLight:true,
+  back(p){for(const d of[-1,1])ell(p.x+d*p.Rx*.7,p.by-p.Ry*.78,2.3*p.s,2.2*p.s,p.c[0])},
+  front(p){ell(p.x,p.by+p.Ry*.3,p.Rx*.42,p.Ry*.3,TAN);for(const d of[-1,1])tri(p.x+d*p.Rx*.6,p.by+p.Ry*.55,p.x+d*p.Rx*.36,p.by+p.Ry*.55,p.x,p.by+p.Ry*.92,WHITE)},
+  detail(p){const cx=Math.round(p.x),my=Math.round(p.by+p.Ry*.32);put(cx-1,my-1,DARK);put(cx,my-1,DARK)}},
+frog:{name:'青蛙',short:'蛙',desc:'下雨天最開心的青蛙，眼睛長在頭頂。',c:['#8edb5a','#5fae3a','#d6f7a8'],egg:['#f3ffe8','#d0eab8','#5fae3a'],shell:['#c4f08a','#79c23a'],eyeY:-.8,
+  back(p){for(const d of[-1,1])ell(p.x+d*p.Rx*.45,p.by-p.Ry*.82,2.7*p.s,2.5*p.s,p.c[0])},
+  front(p){ell(p.x,p.by+p.Ry*.4,p.Rx*.6,p.Ry*.45,p.c[2]);const off=Math.max(2,Math.round(p.Rx*.42));for(const d of[-1,1])ell(p.x+d*(off+.6)-(d<0?0:0),p.by-p.Ry*.8+.9*p.s,1.7*p.s,1.6*p.s,WHITE)}}
+};
+const SPK=Object.keys(SPEC);
+for(const k of SPK){const s=SPEC[k];s.c=s.c.map(hexInt);s.egg=s.egg.map(hexInt);if(s.feet)s.feet=hexInt(s.feet)}
+const FORM={good:['班長','戴著學生帽，作業都準時交。'],mid:['同學','圍著紅圍巾，跟大家都處得來。'],bad:['搗蛋','上課傳紙條、下課衝第一的那種。']};
+
+// ===== 可調數值（[PLACEHOLDER] 試玩後再調）=====
+// 上班族節奏：出門前、午休、下班、睡前各看一次就能零失誤；只看早晚兩次大約一天 1 次失誤；一天看一次也不會離家出走
+const RATE={baby:{h:45,m:45,p:60},child:{h:180,m:180,p:240},adult:{h:210,m:200,p:300}}; // 幾分鐘掉一顆心／大便一次（醒著的時間）
+const HATCH=3,CHILD_AT=63,ADULT_AT=1503;        // 年齡（分鐘）：蛋 3 分 → 寶寶 1 小時 → 小時候 1 天 → 長大
+const CALL_LIMIT=30,LEAVE=1440,DIRTY_SICK=480;  // 呼叫 30 分沒理算失誤；挨餓或生病 24 小時離家出走；大便放 8 小時（醒著）生病
+const SLEEP=[23,7];                             // 23:00 睡、07:00 起床
+
+// ===== 存檔：本機 localStorage 當快取；在大廳裡另外請大廳存到雲端 pets/{uid}（每個 uid 一隻）=====
+const K='arcade.tama';
+const inLobby=(()=>{try{return parent!==window}catch(e){return false}})();
+const DEV=(()=>{const re=/[?&]dev\b/;try{return re.test(location.search)||re.test(parent.location.search)}catch(e){return re.test(location.search)}})(); // 網址加 ?dev 才出現快轉
+const fresh=()=>({v:2,uid:null,ts:0,sp:'chick',t:Date.now(),clock:Date.now(),acc:0,speed:1,stage:'pick',form:'',name:'',age:0,hunger:4,mood:4,aff:20,poop:0,sick:false,light:true,mistakes:0,hT:0,mT:0,pT:0,dirty:0,zero:0,sickMin:0,callMin:0,snacks:[],petAt:-99,log:['選一隻你想養的寵物吧']});
+let S=null;
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(S&&S.v===1){S.v=2;S.sp='chick'}
+if(!S||S.v!==2)S=fresh();
+if(!DEV)S.speed=1;
+const localTs=S.ts||0;
+const say=m=>{S.log=[m,...S.log].slice(0,5)};
+const night=()=>{const h=new Date(S.clock).getHours();return h>=SLEEP[0]||h<SLEEP[1]};
+const alive=()=>S.stage!=='egg'&&S.stage!=='gone'&&S.stage!=='pick';
+const needCare=()=>alive()&&(!S.hunger||!S.mood||S.sick||(night()&&S.light));
+const stageName=()=>{const sp=SPEC[S.sp];return{pick:'選一隻寵物',egg:sp.name+'的蛋',baby:'寶寶'+sp.short,child:'小'+sp.short,adult:(FORM[S.form]||['',''])[0]+sp.short,gone:'離家出走了'}[S.stage]};
+// 本機每次都存；雲端只在大事件（cloud=true）、切走或關掉、開著每 10 分鐘時存，省 Firestore 寫入額度
+let lastCloud=0,synced=false;                                      // synced：跟雲端比對完才開始往上存，免得舊資料蓋掉新的
+function save(cloud){
+  S.ts=Date.now();S.sum={title:stageName(),need:needCare()};       // sum 給大廳按鈕顯示用
+  try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}
+  if(inLobby&&synced&&S.uid&&(cloud||Date.now()-lastCloud>600000)){
+    lastCloud=Date.now();const{speed,...pet}=S;
+    try{parent.postMessage({type:'arcade:pet:save',pet},'*')}catch(e){}
+  }
+}
+function ask(type){                                                // 跟大廳要資料，5 秒沒回就當離線
+  return new Promise(res=>{
+    if(!inLobby)return res(null);
+    const id=Math.random().toString(36).slice(2);
+    const on=e=>{const d=e.data;if(d&&d.type===type+':ok'&&d.id===id){removeEventListener('message',on);clearTimeout(tm);res(d)}};
+    const tm=setTimeout(()=>{removeEventListener('message',on);res(null)},5000);
+    addEventListener('message',on);
+    try{parent.postMessage({type,id},'*')}catch(e){res(null)}
+  });
+}
+const stageDesc=()=>({pick:'點下面的寵物看看牠，選好就不能換了。',egg:'溫溫的，好像在動。',baby:'剛出生，很容易肚子餓。',child:'這段時間怎麼照顧，決定牠長大的模樣。',adult:(FORM[S.form]||['',''])[1],gone:'牠留下一封信：「我去找會陪我玩的主人了……」'}[S.stage]);
+
+// ===== 時間推進：每一步 = 電子寵物的 1 分鐘 =====
+function step(){
+  S.clock+=60000;
+  if(S.stage==='gone'||S.stage==='pick')return;
+  S.age++;
+  if(S.stage==='egg'){if(S.age>=HATCH){S.stage='baby';say('蛋殼裂開了！寶寶'+SPEC[S.sp].short+'出生了');beep(3);save(true)}return}
+  const sleep=night(),r=RATE[S.stage],f=sleep?.25:1;
+  if(sleep)S.slept=true;else if(S.slept){S.slept=false;S.light=true}   // 睡醒那一刻自動開燈（睡前先關燈不會被打開）
+  S.hT+=f;if(S.hT>=r.h){S.hT=0;if(S.hunger>0&&!--S.hunger)say('肚子好餓……')}
+  S.mT+=f;if(S.mT>=r.m){S.mT=0;if(S.mood>0&&!--S.mood)say('好無聊，陪我玩嘛')}
+  if(!sleep&&++S.pT>=r.p){S.pT=0;if(S.poop<4){S.poop++;say('牠大便了，臭臭的')}}
+  S.dirty=S.poop?S.dirty+(sleep?0:1):0;                              // 睡覺時大便不會讓牠生病
+  if(S.dirty>=DIRTY_SICK&&!S.sick){S.sick=true;S.dirty=0;say('太髒了，牠生病了！快打針')}
+  S.zero=S.hunger?0:S.zero+1;
+  S.sickMin=S.sick?S.sickMin+1:0;
+  if(S.zero>=LEAVE||S.sickMin>=LEAVE){S.stage='gone';say('牠留下一封信，離家出走了……');save(true);return}
+  if(needCare()){if(++S.callMin===CALL_LIMIT){S.mistakes++;S.aff=Math.max(0,S.aff-5);say('等太久沒人理，牠有點難過（照顧失誤 +1）')}}else S.callMin=0;
+  if(S.stage==='baby'&&S.age>=CHILD_AT){S.stage='child';S.mistakes=0;say('長大一點了！變成小'+SPEC[S.sp].short);save(true)}
+  else if(S.stage==='child'&&S.age>=ADULT_AT){
+    S.form=S.mistakes<=2&&S.aff>=60?'good':(S.mistakes>=6||S.aff<25?'bad':'mid');
+    S.stage='adult';say('長大了！變成「'+stageName()+'」');beep(3);save(true);
+  }
+}
+let lastNeed=false;
+function sim(){
+  const t=Date.now();
+  S.acc+=Math.max(0,t-S.t)/60000*S.speed;S.t=t;
+  let n=Math.floor(S.acc);S.acc-=n;
+  if(n>10080){n=10080;S.acc=0} // 離線最多補算 7 天
+  for(let i=0;i<n;i++)step();
+  const need=needCare();if(need&&!lastNeed)beep(3);lastNeed=need;
+  if(n)save();
+}
+
+// ===== 點陣引擎：畫面 pix ＋ 角色圖層 L（畫完自動描邊）=====
+const W=64,H=44,PX=6,GROUND=40,cv=$('lcd'),g=cv.getContext('2d');
+cv.width=W*PX;cv.height=H*PX;
+const pix=new Int32Array(W*H),glow=new Uint8Array(W*H),L=new Int32Array(W*H).fill(-1);
+const put=(x,y,c,gl)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<W&&y<H){pix[y*W+x]=c;glow[y*W+x]=gl?1:0}};
+const lp=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<W&&y<H)L[y*W+x]=c};
+let FX=0,FL=false; // 左右翻轉的中心與開關
+const tx=x=>FL?2*FX-x:x;
+const dp=(x,y,c)=>lp(FL?2*FX-x-1:x,y,c);
+function ell(cx,cy,rx,ry,c,sh){
+  cx=tx(cx);
+  for(let y=Math.floor(cy-ry);y<=Math.ceil(cy+ry);y++)for(let x=Math.floor(cx-rx);x<=Math.ceil(cx+rx);x++){
+    const nx=(x+.5-cx)/rx,ny=(y+.5-cy)/ry,d=nx*nx+ny*ny;if(d>1)continue;
+    let col=c;if(sh){const k=nx*.55+ny*.85;if(k>.55)col=sh[0];else if(k<-.6&&d<.5)col=sh[1]}
+    lp(x,y,col);
+  }
+}
+function tri(ax,ay,bx,by,cx,cy,c){
+  ax=tx(ax);bx=tx(bx);cx=tx(cx);
+  const ar=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);if(!ar)return;
+  for(let y=Math.floor(Math.min(ay,by,cy));y<=Math.ceil(Math.max(ay,by,cy));y++)for(let x=Math.floor(Math.min(ax,bx,cx));x<=Math.ceil(Math.max(ax,bx,cx));x++){
+    const px=x+.5,py=y+.5,w0=((bx-px)*(cy-py)-(by-py)*(cx-px))/ar,w1=((cx-px)*(ay-py)-(cy-py)*(ax-px))/ar;
+    if(w0>=-.02&&w1>=-.02&&1-w0-w1>=-.02)lp(x,y,c);
+  }
+}
+function flush(){
+  for(let i=0;i<W*H;i++){if(L[i]>=0)continue;const x=i%W;
+    if((x>0&&L[i-1]>=0)||(x<W-1&&L[i+1]>=0)||(i>=W&&L[i-W]>=0)||(i<W*H-W&&L[i+W]>=0)){pix[i]=OUT;glow[i]=0}}
+  for(let i=0;i<W*H;i++)if(L[i]>=0){pix[i]=L[i];glow[i]=0}
+  L.fill(-1);FL=false;
+}
+// 文字點陣（字元對應 PAL 顏色）
+function cs(rows,x,y,o={}){rows.forEach((r,j)=>{for(let i=0;i<r.length;i++){if(o.crop&&i<o.crop)continue;const ch=r[i];if(ch!=='.')put(x+(o.flip?r.length-1-i:i),y+j,PAL[ch],o.glow)}})}
+const SPR={
+heart:[".pp.pp.","phppppp","ppppppp",".ppppp.","..ppp..","...p..."],
+heartE:[".kk.kk.","k..k..k","k.....k",".k...k.","..k.k..","...k..."],
+onigiri:["...kkk...","..kwwwk..",".kwwwwwk.",".kwwwwwk.","kwwgggwwk","kwwgggwwk","kwwgggwwk",".kkkkkkk."],
+pudding:["..kkkkk..",".kccccck.",".kyyyyyk.","kyyyyyyyk","kyyyyyyyk","kyyyyyyyk","klllllllk",".kkkkkkk."],
+ball:[".kkkkk.","kRRwRRk","kRwwwRk","kwwwwwk","kRwwwRk","kRRwRRk",".kkkkk."],
+zzz:["zzzz...","..z....",".z.....","zzzz...","....zzz",".....z.","....zzz"],
+germ:["..kkk..",".kvvvk.","kvkvkvk","kvvvvvk",".kvvvk.","k.k.k.k"],
+bang:["kkkkk","kwRwk","kwRwk","kwRwk","kwwwk","kwRwk","kkkkk"],
+o:["..GGG..",".G...G.","G.....G","G.....G","G.....G",".G...G.","..GGG.."],
+x:["R.....R",".R...R.","..R.R..","...R...","..R.R..",".R...R.","R.....R"],
+q:[".kkk.","k...k","....k","...k.","..k..",".....","..k.."],
+arr:["...k","..kk",".kkk","kkkk",".kkk","..kk","...k"],
+syringe:["...kkkkkk.","kkkwbbbbkk","...kkkkkk."],
+letter:["kkkkkkkkkkkk","kkeeeeeeeekk","kekeeeeeekek","keekeeeekeek","keeekeekeeek","keeeeppeeeek","keeeeeeeeeek","kkkkkkkkkkkk"]
+};
+
+// ===== 背景：教室一角 =====
+function room(){
+  const nt=night();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    let c=y<24?WALL:y===24||y===29?RAIL:y<29?WAIN:y===30?FL2:(y===35||y===41)?FL3:FLOOR;
+    if((y>30&&y<35&&x%16===5)||(y>35&&y<41&&x%16===13)||(y>41&&x%16===7))c=FL3;
+    pix[y*W+x]=c;glow[y*W+x]=0;
+  }
+  for(let y=3;y<=15;y++)for(let x=4;x<=20;x++)put(x,y,(y===3||y===15||x===4||x===20||x===12||y===9)?FRAME:nt?NSKY:SKY);
+  if(nt){[[16,5],[17,5],[15,6],[15,7],[16,8],[17,8],[16,6]].forEach(([x,y])=>put(x,y,MOON,1));[[6,5],[9,7],[7,12],[15,12],[10,13],[18,11]].forEach(([x,y])=>put(x,y,STAR,1))}
+  else{[[6,6],[7,5],[8,5],[9,6],[10,6],[7,6],[8,6],[14,12],[15,11],[16,11],[17,12],[15,12],[16,12]].forEach(([x,y])=>put(x,y,WHITE))}
+  for(let y=4;y<=15;y++)for(let x=40;x<=59;x++)put(x,y,(y===4||y===15||x===40||x===59)?FRAME:BOARD);
+  for(let x=42;x<=57;x++)put(x,16,FRAME);
+  [[43,7,8],[43,10,10],[43,12,5]].forEach(([x,y,n])=>{for(let i=0;i<n;i++)put(x+i,y,CHALK)});
+  [[55,7],[57,7],[54,9],[55,10],[56,10],[57,10],[58,9]].forEach(([x,y])=>put(x,y,CHALK));
+}
+function shadow(x,rx){for(let y=40;y<=41;y++)for(let i=Math.floor(x-rx);i<=Math.ceil(x+rx);i++){const nx=(i+.5-x)/rx,ny=(y+.5-40.6)/1.1;if(nx*nx+ny*ny<=1)put(i,y,SHADOW)}}
+
+// ===== 寵物 =====
+const SIZE={baby:.62,child:.8,adult:1};
+const ACC={
+  good(p){const t=p.by-p.Ry;ell(p.x,t+1.2,p.Rx*.6,2.6*p.s,NAVY);for(let i=0;i<Math.round(p.Rx*.95);i++)dp(Math.round(p.x)+i,Math.round(t+2.6),NAVY)},
+  mid(p){const y=p.by+p.Ry*.72;ell(p.x,y,p.Rx*.9,1.5*p.s,RED);for(let j=0;j<4;j++){dp(Math.round(p.x+p.Rx*.35),Math.round(y+j),RED);dp(Math.round(p.x+p.Rx*.35)+1,Math.round(y+j),RED)}},
+  bad(p){const t=p.by-p.Ry;for(let i=-1;i<=1;i++)tri(p.x+i*2.6-1.4,t+1.8,p.x+i*2.6+.4,t-2.8,p.x+i*2.6+1.4,t+1.8,HAIR)}
+};
+function drawPet(k,stage,form,x,o={}){
+  const sp=SPEC[k],s=SIZE[stage],sq=o.squash||0,hop=o.hop||0;
+  const Rx=8.5*s*(1-sq*.5),Ry=7.4*s*(1+sq),by=GROUND-1.4*s-Ry-hop;
+  const p={x,by,Rx,Ry,s,c:sp.c};
+  if(!o.noShadow)shadow(x,Rx*.85);
+  FX=x;FL=!!o.flip;
+  sp.back&&sp.back(p);
+  const fc=sp.feet??sp.c[0];
+  ell(x-3.4*s,GROUND-1-hop,2.1*s,1.4*s,fc);ell(x+3.4*s,GROUND-1-hop,2.1*s,1.4*s,fc);
+  ell(x,by,Rx,Ry,sp.c[0],[sp.c[1],sp.c[2]]);
+  sp.front&&sp.front(p);
+  if(stage==='adult'&&ACC[form])ACC[form](p);
+  flush();
+  face(p,o.face||'open',o.mouth||'',sp,stage==='adult'?form:'');
+  return p;
+}
+function face(p,f,m,sp,form){
+  const s=p.s,cx=Math.round(p.x),ey=Math.round(p.by+p.Ry*(sp.eyeY??-.18)),off=Math.max(2,Math.round(p.Rx*.42)),w=s<.7?1:2,h=s<.7?2:s<.95?2:3;
+  for(const d of[-1,1]){
+    const ex=d<0?cx-off-w:cx+off;
+    if(f==='closed'||f==='sick'){for(let i=0;i<w;i++)put(ex+i,ey+h-1,DARK);put(d<0?ex-1:ex+w,ey+h-(f==='sick'?2:1),DARK)}
+    else if(f==='happy'){for(let i=0;i<w;i++)put(ex+i,ey,DARK);put(ex-1,ey+1,DARK);put(ex+w,ey+1,DARK)}
+    else if(sp.eyeLight){for(let i=0;i<w;i++)for(let j=0;j<h;j++)put(ex+i,ey+j,WHITE);put(d<0?ex+w-1:ex,ey+h-1,DARK);if(h>2)put(d<0?ex+w-1:ex,ey+h-2,DARK)}   // 深色寵物：白底黑眼珠
+    else{for(let i=0;i<w;i++)for(let j=0;j<h;j++)put(ex+i,ey+j,DARK);if(w>1)put(ex,ey,WHITE);
+      if(f==='sad'){const tx=d<0?ex:ex+w-1;put(tx,ey+h,TEAR);put(tx,ey+h+1,TEAR)}}
+    if(form==='bad'){put(d<0?ex-1:ex+w,ey-2,DARK);put(d<0?ex:ex+w-1,ey-2,DARK);put(d<0?ex+w-1:ex,ey-1,DARK)}
+    if(w>1){const bx=d<0?ex-2:ex+w;put(bx,ey+h,BLUSH);put(bx+1,ey+h,BLUSH)}
+  }
+  if(form==='bad'){const bx=cx+off+1,by=ey+h+1;put(bx,by,BAND);put(bx+1,by,BAND);put(bx,by+1,BAND);put(bx+1,by+1,BAND)}
+  if(form==='good')put(cx,Math.round(p.by-p.Ry+1),GOLD);
+  if(sp.beak){sp.detail(p,f,m);return}
+  sp.detail&&sp.detail(p,f,m);
+  if(sp.nomouth&&m!=='open'&&m!=='frown')return;                     // 小豬：嘴巴被鼻子擋住
+  const my=Math.round(p.by+p.Ry*.32);
+  if(m==='open'){put(cx-1,my,DARK);put(cx,my,DARK);put(cx-1,my+1,MOUTH);put(cx,my+1,MOUTH)}
+  else if(m==='frown'){put(cx-2,my+1,DARK);put(cx-1,my,DARK);put(cx,my,DARK);put(cx+1,my+1,DARK)}
+  else if(s<.7){put(cx-1,my,DARK);put(cx,my,DARK)}
+  else{put(cx-2,my,DARK);put(cx-1,my+1,DARK);put(cx,my+1,DARK);put(cx+1,my,DARK)}
+}
+function drawEgg(k,x,cracks){
+  const e=SPEC[k].egg;shadow(x,5);FX=x;FL=false;
+  ell(x,GROUND-7.5,5.8,7.4,e[0],[e[1],WHITE]);
+  ell(x-2.2,GROUND-10,1.5,1.2,e[2]);ell(x+2.6,GROUND-5.5,1.7,1.3,e[2]);ell(x+1,GROUND-12.8,1,.9,e[2]);ell(x-2.8,GROUND-4.2,1,1,e[2]);
+  flush();
+  if(cracks)[[-3,-8],[-2,-9],[-1,-8],[0,-9],[1,-8],[2,-9]].forEach(([dx,dy])=>put(Math.round(x)+dx,GROUND+dy,DARK));
+}
+function drawPoop(x,y){FL=false;FX=x;const sh=[BR2,BR3];ell(x,y-1.6,3.6,1.8,BR,sh);ell(x,y-3.4,2.7,1.5,BR,sh);ell(x+.3,y-5,1.7,1.2,BR,sh);tri(x-.2,y-5.6,x+1.2,y-7.6,x+1.4,y-5.3,BR);flush()}
+
+// ===== 繪製 =====
+const colorCache=new Map();
+const hx=c=>{let s=colorCache.get(c);if(!s){s='#'+c.toString(16).padStart(6,'0');colorCache.set(c,s)}return s};
+function paint(dim){
+  for(let i=0;i<W*H;i++){let c=pix[i];if(c<0)continue;
+    if(dim&&!glow[i])c=(((c>>16&255)*.3|0)<<16)|(((c>>8&255)*.34|0)<<8)|((c&255)*.55|0);
+    g.fillStyle=hx(c);g.fillRect((i%W)*PX,(i/W|0)*PX,PX,PX)}
+  g.fillStyle='rgba(0,0,0,.07)';
+  for(let x=1;x<W;x++)g.fillRect(x*PX-1,0,1,H*PX);
+  for(let y=1;y<H;y++)g.fillRect(0,y*PX-1,W*PX,1);
+}
+const POOP=[[57,41],[48,41],[57,35],[48,35]];
+const walk={x:24,dir:1};
+function poops(ts,wipe=W){
+  for(let i=S.poop-1;i>=0;i--){const[x,y]=POOP[i];if(x>=wipe)continue;drawPoop(x,y);
+    const f=(ts/300|0)%2;put(x-2+f,y-9,STINK);put(x-1-f,y-10,STINK);put(x+1+f,y-9,STINK);put(x+2-f,y-10,STINK)}
+}
+function homeFace(ts){if(S.sick)return['sick','frown'];if(!S.hunger||!S.mood)return['sad','frown'];if(ts%3400<170)return['closed',''];return['open','']}
+function bubbles(p){const bx=Math.round(p.x+p.Rx-1),bY=Math.max(1,Math.round(p.by-p.Ry-12));if(S.sick)cs(SPR.germ,bx,bY);else if(needCare())cs(SPR.bang,bx,bY)}
+function scene(ts){
+  room();
+  const e=anim?ts-anim.t0:0,breathe=(ts/600|0)%2?.06:0,k=S.sp,st=S.stage,fm=S.form;
+  if(st==='gone'){cs(SPR.letter,26,32);return paint(!S.light)}
+  if(st==='pick'){
+    drawPet(SPK[pi],'adult','',32,{face:'happy',mouth:'open',hop:(ts/260|0)%2?2:0});
+    cs(SPR.arr,3,22);cs(SPR.arr,57,22,{flip:true});
+    const x0=32-SPK.length*1.5;SPK.forEach((_,i)=>{const c=i===pi?WHITE:FRAME;put(x0+i*3,1,c);put(x0+i*3+1,1,c)});
+    return paint(false);
+  }
+  if(st==='egg'){drawEgg(k,32+((ts/300|0)%2?.6:-.6),S.age>=HATCH-1);return paint(!S.light)}
+  if(anim){
+    let p;
+    if(anim.k==='eat'){p=drawPet(k,st,fm,24,{flip:true,face:'happy',mouth:(e/250|0)%2?'open':''});cs(anim.food?SPR.pudding:SPR.onigiri,36,32,{crop:Math.min(9,(e/300|0)*2)})}
+    else if(anim.k==='no'){drawPet(k,st,fm,32+((e/110|0)%2?1.5:-1.5),{face:'closed',mouth:'frown'})}
+    else if(anim.k==='clean'){const wx=Math.round(W-e/1300*W);poops(ts,wx);drawPet(k,st,fm,walk.x,{flip:walk.dir>0,face:'open'});for(let y=24;y<H;y++){put(wx+((y+(ts/80|0))%3?0:1),y,WATER);put(wx+1,y,(y%4)?WATER:WHITE)}}
+    else if(anim.k==='shot'){poops(ts);drawPet(k,st,fm,24,{flip:true,face:'closed',mouth:'frown'});cs(SPR.syringe,Math.round(56-e/1200*20),28)}
+    else if(anim.k==='pet'){poops(ts);drawPet(k,st,fm,30,{face:'happy',mouth:'open',hop:Math.round(Math.abs(Math.sin(e/160))*3)});cs(SPR.heart,40,Math.round(22-e/70));cs(SPR.heart,18,Math.round(26-e/90))}
+    return paint(!S.light);
+  }
+  if(mode==='feed'){
+    poops(ts);drawPet(k,st,fm,16,{face:'open',squash:breathe});
+    cs(SPR.onigiri,32,30);cs(SPR.pudding,48,30);
+    const bx=pick?46:30;for(let i=0;i<13;i++){put(bx+i,28,GOLD);put(bx+i,39,GOLD)}for(let j=28;j<=39;j++){put(bx,j,GOLD);put(bx+12,j,GOLD)}
+    return paint(false);
+  }
+  if(mode==='stat'){
+    pix.fill(hexInt('#fff8ea'));
+    if(page===0){cs(SPR.onigiri,6,7);cs(SPR.ball,7,27);for(let i=0;i<4;i++){cs(i<S.hunger?SPR.heart:SPR.heartE,20+i*10,8);cs(i<S.mood?SPR.heart:SPR.heartE,20+i*10,28)}}
+    else{cs(SPR.heart,6,19);for(let x=18;x<=57;x++){put(x,16,OUT);put(x,25,OUT)}for(let y=16;y<=25;y++){put(18,y,OUT);put(57,y,OUT)}const w=Math.round(38*S.aff/100);for(let x=19;x<19+w;x++)for(let y=17;y<25;y++)put(x,y,y<19?PAL.h:PAL.p)}
+    put(30,41,page?FRAME:OUT);put(33,41,page?OUT:FRAME);
+    return paint(false);
+  }
+  if(mode==='play'){
+    for(let i=0;i<5;i++){const c=i<G.round?(G.res[i]?PAL.G:PAL.R):FRAME;for(let a=0;a<3;a++)for(let b=0;b<3;b++)put(21+i*5+a,b,c)}
+    if(G.phase==='wait'){const p=drawPet(k,st,fm,32,{face:'open',squash:breathe});cs(SPR.q,Math.round(p.x+p.Rx+1),Math.round(p.by-p.Ry-6))}
+    else if(G.phase==='res'){drawPet(k,st,fm,G.dir?44:20,{flip:G.dir===1,face:G.win?'happy':'closed',mouth:G.win?'open':'frown'});cs(G.win?SPR.o:SPR.x,29,24)}
+    else{drawPet(k,st,fm,32,{face:G.wins>=3?'happy':'open',mouth:G.wins>=3?'open':'',hop:G.wins>=3?Math.round(Math.abs(Math.sin(ts/160))*3):0});for(let i=0;i<G.wins;i++)cs(SPR.heart,14+i*8,8)}
+    return paint(false);
+  }
+  // 平常畫面
+  poops(ts);
+  if(night()){const p=drawPet(k,st,fm,26,{face:'closed',squash:(ts/900|0)%2?.1:.04});cs(SPR.zzz,Math.round(p.x+p.Rx+2),Math.round(p.by-p.Ry-6)-((ts/600|0)%2),{glow:true});return paint(!S.light)}
+  const maxX=S.poop>=2?32:S.poop?40:50,moving=!S.sick&&S.hunger&&S.mood;
+  if(moving){if(Math.random()<.02)walk.dir*=-1;walk.x+=walk.dir*.45;if(walk.x<=12||walk.x>=maxX){walk.x=Math.max(12,Math.min(maxX,walk.x));walk.dir*=-1}}
+  const[f,m]=homeFace(ts);
+  const p=drawPet(k,st,fm,walk.x,{flip:walk.dir>0,face:f,mouth:m,squash:moving?0:breathe,hop:moving&&(ts/300|0)%2?1:0});
+  bubbles(p);
+  paint(!S.light);
+}
+
+// ===== 操作 =====
+let mode='home',sel=0,pick=0,page=0,anim=null,G=null,pi=Math.max(0,SPK.indexOf(S.sp));
+function choose(){S.sp=SPK[pi];S.stage='egg';S.age=0;say('就決定是'+SPEC[S.sp].name+'了！等蛋孵化吧');save(true)}
+function act(i){
+  if(anim)return;
+  const k=ICONS[i][0];mode='home';
+  if(k==='call')return;
+  if(S.stage==='pick'){say('先選一隻寵物喔');return}
+  if(S.stage==='gone'){say('牠已經不在了，按「孵新的蛋」重新開始');return}
+  if(k==='stat'){mode='stat';page=0;return}
+  if(k==='light'){S.light=!S.light;say(S.light?'開燈了':'關燈了，晚安');return save()}
+  if(S.stage==='egg'){say('還是一顆蛋，再等一下');return}
+  if(night()){say('牠在睡覺，噓——');return}
+  if(k==='food'){mode='feed';pick=0}
+  else if(k==='play'){mode='play';G={round:0,wins:0,res:[],phase:'wait',t0:0}}
+  else if(k==='shot'){if(S.sick)start('shot');else say('牠沒有生病喔')}
+  else if(k==='clean'){if(S.poop)start('clean');else say('很乾淨，不用清')}
+  else if(k==='pet')start('pet');
+}
+const start=(k,extra={})=>{anim={k,t0:performance.now(),...extra}};
+const DUR={eat:1800,no:1000,clean:1300,shot:1200,pet:1400};
+function finish(a){
+  if(a.k==='eat'){
+    if(!a.food){S.hunger++;S.aff=Math.min(100,S.aff+1);say('吃了飯糰，飽足 +1')}
+    else{S.mood=Math.min(4,S.mood+1);S.snacks=[...S.snacks,S.age].filter(t=>S.age-t<60);
+      if(S.snacks.length>=3&&!S.sick&&Math.random()<.3){S.sick=true;say('布丁吃太多，肚子痛生病了')}else say('布丁好好吃！心情 +1')}
+  }
+  else if(a.k==='no')say('吃不下了，肚子好撐');
+  else if(a.k==='clean'){S.poop=0;S.dirty=0;S.aff=Math.min(100,S.aff+1);say('清乾淨了！')}
+  else if(a.k==='shot'){S.sick=false;S.sickMin=0;S.aff=Math.min(100,S.aff+1);say('打完針，好多了')}
+  else if(a.k==='pet'){if(S.age-S.petAt>=10){S.aff=Math.min(100,S.aff+2);S.petAt=S.age;say('牠蹭了蹭你的手，好感 +2')}else say('牠蹭了蹭你的手')}
+  save();
+}
+function guess(b){
+  const d=Math.random()<.5?0:1;
+  Object.assign(G,{dir:d,win:d===b,phase:'res',t0:performance.now()});
+  G.res.push(G.win);if(G.win)G.wins++;
+}
+function playTick(ts){
+  if(G.phase==='res'&&ts-G.t0>1100){
+    if(++G.round<5){G.phase='wait';return}
+    G.phase='end';G.t0=ts;
+    if(G.wins>=3){S.mood=Math.min(4,S.mood+1);S.aff=Math.min(100,S.aff+3);say('贏了 '+G.wins+' 局，牠超開心！心情 +1')}
+    else{S.aff=Math.min(100,S.aff+1);say('只贏 '+G.wins+' 局，再陪牠玩一次吧')}
+    save();ui();
+  }else if(G.phase==='end'&&ts-G.t0>1600){mode='home';ui()}
+}
+function press(b){
+  unlock();blip();
+  if(anim)return;
+  if(S.stage==='pick'){if(b===0)pi=(pi+1)%SPK.length;else if(b===1)choose()}
+  else if(mode==='home'){if(b===0)sel=(sel+1)%7;else if(b===1)act(sel)}
+  else if(mode==='feed'){if(b===0)pick^=1;else if(b===2)mode='home';else if(!pick&&S.hunger>=4)start('no');else start('eat',{food:pick})}
+  else if(mode==='stat'){if(b===2)mode='home';else page^=1}
+  else if(mode==='play'){if(b===2)mode='home';else if(G.phase==='wait')guess(b)}
+  ui();
+}
+
+// ===== 聲音（程式合成）=====
+let ac=null;
+const unlock=()=>{if(!ac)try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}};
+const tone=(f,d,t=0)=>{if(!ac)return;const o=ac.createOscillator(),v=ac.createGain();o.type='square';o.frequency.value=f;v.gain.value=.04;o.connect(v);v.connect(ac.destination);const s=ac.currentTime+t;o.start(s);o.stop(s+d)};
+const blip=()=>tone(1400,.03);
+function beep(n){for(let i=0;i<n;i++)tone(2100,.08,i*.16)}
+
+// ===== 機身圖示 =====
+const ICO={
+food:["...##...","..#..#..",".#....#.",".#....#.","#.####.#","#.####.#","########","........"],
+light:["..####..",".#....#.","#......#","#......#",".#....#.","..####..","..#..#..","..####.."],
+play:["..####..",".#.##.#.","#..##..#","########","#..##..#",".#.##.#.","..####..","........"],
+shot:["......##",".....#.#","....###.","...###..","..###...",".###....","##......","#......."],
+clean:["...#....","..###...",".#####..",".#####..","..###...",".....#..","....###.","....###."],
+stat:["........","......#.","......#.","...#..#.","...#..#.","#..#..#.","#..#..#.","########"],
+pet:[".#.#.#..",".#.#.#..",".#.#.#.#",".#######",".######.",".######.","..####..","..####.."],
+call:["...##...","..####..",".######.",".######.",".######.","########","........","...##..."]};
+const ICONS=[['food','餵食'],['light','開關燈'],['play','玩耍'],['shot','打針'],['clean','清理'],['stat','狀態'],['pet','摸摸'],['call','呼叫']];
+const icBtns=ICONS.map(([k,label],i)=>{
+  const b=document.createElement('button');b.className='ic'+(k==='call'?' call':'');b.type='button';
+  const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.fillStyle='#3a2a2e';
+  ICO[k].forEach((r,y)=>{for(let j=0;j<8;j++)if(r[j]==='#')x.fillRect(j,y,1,1)});
+  const s=document.createElement('span');s.textContent=label;b.append(c,s);
+  if(k==='call'){b.tabIndex=-1;b.setAttribute('aria-hidden','true')}
+  else b.onclick=()=>{unlock();blip();sel=i;act(i);ui()};
+  (i<4?$('icTop'):$('icBot')).append(b);return b;
+});
+
+// ===== 選寵物：縮圖 =====
+function thumb(k){
+  const sv=pix.slice();pix.fill(-1);
+  drawPet(k,'adult','',32,{face:'open',noShadow:true});
+  const c=document.createElement('canvas');c.width=36;c.height=30;const x=c.getContext('2d');
+  for(let y=0;y<30;y++)for(let i=0;i<36;i++){const v=pix[(y+13)*W+i+14];if(v>=0){x.fillStyle=hx(v);x.fillRect(i,y,1,1)}}
+  pix.set(sv);return c;
+}
+const optBtns=SPK.map((k,i)=>{
+  const b=document.createElement('button');b.type='button';b.className='opt';
+  const s=document.createElement('span');s.textContent=SPEC[k].name;b.append(thumb(k),s);
+  b.onclick=()=>{unlock();blip();pi=i;ui()};$('opts').append(b);return b;
+});
+$('go').onclick=()=>{unlock();blip();choose();ui()};
+
+// ===== 畫面文字 =====
+const HINT={home:'A 換圖示 · B 確定 · C 取消，也可以直接點圖示',feed:'A 切換飯糰／布丁 · B 餵 · C 返回',stat:'A／B 翻頁 · C 返回',play:'猜牠會往哪邊走：A 左 · B 右 · C 離開',pick:'A 換一隻 · B 就決定是牠了'};
+const hearts=n=>'♥'.repeat(n)+'♡'.repeat(4-n);
+let armed=false;
+function ui(){
+  const picking=S.stage==='pick',shown=SPEC[picking?SPK[pi]:S.sp];
+  $('shell').style.setProperty('--s1',shown.shell[0]);$('shell').style.setProperty('--s2',shown.shell[1]);
+  icBtns.forEach((b,i)=>{b.classList.toggle('sel',i===sel&&i<7&&!picking);b.classList.toggle('on',i===7&&needCare())});
+  $('picker').hidden=!picking;$('stats').hidden=picking;
+  optBtns.forEach((b,i)=>b.classList.toggle('on',i===pi));
+  $('title').textContent=picking?'選一隻寵物：'+shown.name:(S.name?S.name+' · ':'')+stageName();
+  $('desc').textContent=picking?shown.desc+'選好就不能換了。':stageDesc();
+  const day=S.age/1440|0,hr=S.age%1440/60|0;
+  $('age').textContent=S.stage==='egg'?'還沒孵化':day+' 天 '+hr+' 小時';
+  $('hh').textContent=alive()?hearts(S.hunger):'—';$('hm').textContent=alive()?hearts(S.mood):'—';
+  $('ab').style.width=S.aff+'%';$('af').textContent=S.aff;
+  $('mis').textContent=S.mistakes+(S.stage==='child'?'（決定長大模樣）':'');
+  const c=new Date(S.clock);$('clk').textContent=String(c.getHours()).padStart(2,'0')+':'+String(c.getMinutes()).padStart(2,'0')+(alive()&&night()?' 睡覺時間':'');
+  $('log').innerHTML='';S.log.forEach(m=>{const li=document.createElement('li');li.textContent=m;$('log').append(li)});
+  $('hint').textContent=HINT[picking?'pick':mode];
+  document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===S.speed));
+  $('again').hidden=S.stage!=='gone';$('devtools').hidden=!DEV;
+  $('reset').textContent=armed?'再按一次確定重來':'重新選寵物';
+  if(document.activeElement!==$('nm'))$('nm').value=S.name;
+}
+
+// ===== 綁定 =====
+document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>press(+b.dataset.b));
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{sim();S.speed=+b.dataset.sp;save();ui()});
+function rehatch(){S={...fresh(),uid:S.uid,speed:S.speed};mode='home';anim=null;save(true);ui()}   // 同一個 uid 重新選寵物
+$('again').onclick=rehatch;
+$('reset').onclick=()=>{                                           // 開發用：任何時候都能重來
+  if(S.stage!=='pick'&&!armed){armed=true;ui();setTimeout(()=>{armed=false;ui()},3000);return}
+  armed=false;rehatch();
+};
+$('nm').oninput=e=>{S.name=e.target.value.trim();save();ui()};
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  const m={a:0,ArrowLeft:0,b:1,Enter:1,ArrowRight:1,c:2,Escape:2}[e.key];
+  if(m!==undefined){e.preventDefault();press(m)}
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save(true);else{sim();ui()}});
+addEventListener('pagehide',()=>{sim();save(true)});              // 回大廳時 iframe 被移除，最後存一次
+
+setInterval(()=>{sim();ui()},1000);
+setInterval(()=>{
+  const ts=performance.now();
+  if(anim&&ts-anim.t0>DUR[anim.k]){const a=anim;anim=null;finish(a);if(a.k==='eat'||a.k==='no')mode='feed';ui()}
+  if(mode==='play'&&G)playTick(ts);
+  scene(ts);
+},120);
+sim();save();ui();scene(performance.now());
+
+// 在大廳裡：跟大廳要雲端存檔，比本機新就用雲端的；本機是別人的（換了 uid）就重來
+ask('arcade:pet:load').then(r=>{
+  synced=true;
+  if(!r||!r.uid)return;                                            // 離線或單獨開：只用本機
+  const c=r.pet,mine=S.uid===r.uid;
+  if(c&&c.v===2&&(!mine||(c.ts||0)>localTs)){S={...fresh(),...c,speed:DEV?S.speed:1};pi=Math.max(0,SPK.indexOf(S.sp));mode='home';anim=null}
+  else if(S.uid&&!mine)S=fresh();
+  S.uid=r.uid;sim();save(true);ui();
+});
+}
+</script>
+</body>
+</html>

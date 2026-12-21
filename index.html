@@ -284,6 +284,7 @@ body.ranking{overflow:hidden}
 .prog .flag{position:absolute;top:-9px;right:-6px;padding:1px 8px;border-radius:999px;background:#1f9a55;color:#fff;font-size:.68rem;font-weight:700;white-space:nowrap}
 .prog .flag.bad{background:#e23b2e}
 .prog .dot{position:absolute;top:-4px;left:-4px;width:13px;height:13px;border-radius:50%;background:#e5484d;border:2px solid var(--board)}
+.player.pet #shuffle,.player.pet #reload,.player.pet #rank-btn{display:none}   /* 我的寵物不是遊戲：不換一款、不重玩、沒有排行榜 */
 /* 本週擂台頁（#week） */
 .wk-hero{border-radius:14px;padding:16px;background:var(--ink);color:var(--card);display:flex;flex-direction:column;gap:4px}
 .wk-hero small{font-size:.78rem;opacity:.75}
@@ -397,6 +398,12 @@ body.ranking{overflow:hidden}
 <div id="lobby">
   <!-- 網頁最右上角：我的攤位（今日任務、本週券、本週排行、名字和等級） -->
   <nav class="topbar me-bar" id="me-bar" aria-label="我的攤位">
+    <button class="prog" id="pet-btn" type="button">
+      <span class="dot" id="pet-dot" hidden></span>
+      <span class="lb">🐣 寵物</span>
+      <span class="v" id="pet-v">—</span>
+      <span class="s" id="pet-s"></span>
+    </button>
     <button class="prog" id="task-btn" type="button">
       <span class="dot" id="task-dot" hidden></span>
       <span class="lb">📋 今日任務</span>
@@ -697,6 +704,7 @@ const CATS = [
   { k: '動作', sub: '手要快' }
 ];
 const byId = Object.fromEntries(GAMES.map(g => [g.id, g]));
+const PET = { id: 'pet', title: '我的寵物' };   // 平台功能：每個 uid 一隻，用 #pet 打開 games/pet.html；不在遊戲牆、不上排行榜
 
 /* ---------- lobby ---------- */
 const chipsEl = $('chips'), shelvesEl = $('shelves'), lobby = $('lobby');
@@ -766,7 +774,8 @@ async function mount(g) {
   pTitle.textContent = g.title;
   player.hidden = false; document.body.classList.add('playing'); lobby.inert = true;
   statusEl.textContent = '載入中…'; statusEl.hidden = false;
-  store.set('lobby.last', g.id);
+  player.classList.toggle('pet', g === PET);
+  if (g !== PET) store.set('lobby.last', g.id);
 
   const f = document.createElement('iframe');
   f.title = g.title;
@@ -804,7 +813,7 @@ function close() {
 /* ---------- routing on #id so a game can be linked directly ---------- */
 function route() {
   const id = decodeURIComponent(location.hash.slice(1));
-  const g = byId[id];
+  const g = id === PET.id ? PET : byId[id];
   if (g) { if (current !== g.id) mount(g); }
   else if (!player.hidden) close();
 }
@@ -834,7 +843,7 @@ renderChips(); renderShelves(); applyFilter(); refreshCards(); route();
 
 <script type="module">
 /* ---------- 線上排行榜：卡片上的第一名、遊戲裡的前 20 名、上傳成績 ---------- */
-import { submitScore, getBoard, cleanName, isMock, watchFeed, logPlay, getNews, getWeekBoard, getPopBoard, getSettle, weekKey, dayKey } from './leaderboard.js';
+import { submitScore, getBoard, cleanName, isMock, watchFeed, logPlay, getNews, getWeekBoard, getPopBoard, getSettle, weekKey, dayKey, authUid, loadPet, savePet } from './leaderboard.js';
 import * as P from './player.js';
 
 const $ = id => document.getElementById(id);
@@ -1606,6 +1615,35 @@ setInterval(() => { if (!WK.open) paintWeekCard(WK.data ? arenaRows() : null); }
 addEventListener('hashchange', () => { if (!location.hash || location.hash === '#') loadArena(); });   // 回大廳時（有 1 分鐘快取）
 paintWeekCard(null);
 syncWeekPage();
+
+/* ---------- 我的寵物：寵物頁（games/pet.html）透過 postMessage 請大廳讀寫 pets/{uid} ---------- */
+const PET_KEY = 'arcade.tama';                                  // 寵物頁的本機快取，大廳按鈕只讀它
+function renderPet() {
+  let s = null; try { s = JSON.parse(local.get(PET_KEY)); } catch (e) {}
+  const none = !s || s.stage === 'pick', gone = s?.stage === 'gone';
+  const away = !none && !gone && Date.now() - (s.ts || 0) > 6 * 36e5;   // 超過 6 小時沒來看（上班族節奏：午休、下班各看一次）
+  $('pet-v').textContent = none ? '領養' : gone ? '不見了' : s.sum?.title || '寵物';
+  $('pet-s').textContent = none ? '選一隻來養' : gone ? '牠離家出走了' : s.sum?.need ? '牠在叫你' : away ? '好久沒來看牠' : '過得很好';
+  $('pet-dot').hidden = !(none || gone || s.sum?.need || away);
+}
+$('pet-btn').addEventListener('click', () => { location.hash = '#pet'; });
+addEventListener('hashchange', renderPet);
+addEventListener('storage', e => { if (e.key === PET_KEY) renderPet(); });
+addEventListener('message', async e => {
+  const d = e.data;
+  if (e.origin !== location.origin || !d || (d.type !== 'arcade:pet:load' && d.type !== 'arcade:pet:save')) return;
+  let uid = null;
+  try { uid = await authUid(); } catch (err) { console.warn('寵物：登入失敗', err); }
+  if (d.type === 'arcade:pet:load') {
+    let pet = null;
+    try { if (uid) pet = await loadPet(uid); } catch (err) { console.warn('寵物：讀取失敗', err); }
+    try { e.source?.postMessage({ type: 'arcade:pet:load:ok', id: d.id, uid, pet }, '*'); } catch (err) {}
+  } else if (uid && d.pet && typeof d.pet === 'object') {
+    savePet(uid, d.pet).catch(err => console.warn('寵物：存檔失敗', err));   // 回大廳時 iframe 已移除，照樣存
+  }
+  renderPet();
+});
+renderPet();
 
 syncRankPage();
 loadTops();
