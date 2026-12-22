@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>便當裝好裝滿</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<style>
+/* 版面：上面是 8×8 便當盒，下面托盤放 3 塊菜，拖曳放進便當 */
+:root{--paper:#fff8e6;--ink:#2a2a2a;--text:#f6f3ea;--muted:#d7d0c0;--red:#e0483e;--ok:#3fa46a;--gold:#ffd23f;--accent:#c2412c;--accent2:#7e2818;
+  --display:"Chiron GoRound TC","Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color-scheme:dark}
+html{height:100%;box-sizing:border-box;background:#2a1608}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{height:100%;margin:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px 12px;
+  background:radial-gradient(120% 50% at 50% 0%,#8a5530,#2a1608 70%);color:var(--text);font-family:var(--display);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.hud{width:100%;max-width:560px;display:flex;align-items:center;gap:12px}
+.brand{flex:1;min-width:0;font-weight:900;font-size:1.05rem;letter-spacing:.06em;white-space:nowrap}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.stat span{font-size:.64rem;color:var(--muted);letter-spacing:.12em}
+.stat b{font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.lives{color:#ff6b6b;letter-spacing:.05em}
+.stage{position:relative;flex:1;min-height:0;width:100%;max-width:560px;border-radius:14px;overflow:hidden;touch-action:none;background:linear-gradient(#ffe9c4,#f3c98a);box-shadow:0 0 0 1px rgba(255,255,255,.15),0 20px 50px rgba(0,0,0,.5)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pill{position:absolute;padding:4px 10px;border-radius:999px;background:rgba(20,20,24,.72);font-weight:900;font-size:.85rem}
+.pill.l{left:10px;top:10px;color:var(--gold)}.pill.r{right:10px;top:10px;font-variant-numeric:tabular-nums}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:1rem;white-space:nowrap;text-shadow:0 2px 3px #000;animation:pop .9s ease-out forwards}
+.pop.perfect{color:var(--gold);font-size:1.15rem}.pop.ok{color:#fff}.pop.bad{color:#ff8a80;font-size:1.15rem}
+@keyframes pop{0%{transform:translate(-50%,-30%) scale(.7);opacity:0}20%{transform:translate(-50%,-60%) scale(1.05);opacity:1}100%{transform:translate(-50%,-150%);opacity:0}}
+.hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:.8rem;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
+.banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:7px 18px;border-radius:999px;background:var(--accent);color:#fff;font-weight:900;font-size:1.05rem;white-space:nowrap;animation:fade 1.7s ease-out forwards;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+@keyframes fade{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+.flash{position:absolute;inset:0;background:rgba(224,72,62,.35);animation:flash .35s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+.overlay{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%) rotate(-1deg);z-index:5;padding:18px 16px 14px;background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;max-height:94%;overflow:auto}
+.overlay h1{margin:0;font-weight:900;font-size:1.4rem;color:var(--accent)}
+.overlay p{margin:0;font-size:.92rem;line-height:1.7}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.steps div{background:#f1e9d2;border-radius:8px;padding:6px 3px;font-size:.76rem;line-height:1.4}
+.steps b{display:block;font-size:1rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:#f1e9d2;border-radius:6px;padding:4px 2px}.stats b{display:block;font-size:1.05rem}.stats span{font-size:.68rem;color:#6b5f48}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{appearance:none;border:0;border-radius:8px;background:var(--accent);color:#fff;font:900 1rem var(--display);padding:10px 20px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 var(--accent2)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--accent2)}
+.keys{font-size:.8rem;color:#6b5f48}
+.rec{color:var(--red);font-weight:900}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+.low{color:#ff6b6b;animation:blink .5s steps(2) infinite}@keyframes blink{50%{opacity:.4}}
+.banner{top:22%}
+
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">便當裝好裝滿</div>
+  <div class="stat"><span>分數</span><b id="score">0</b></div>
+  <div class="stat"><span>最高</span><b id="best">0</b></div>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl"></canvas>
+  <div class="layer" id="layer">
+    <div class="pill l" id="lv"></div>
+  </div>
+  <section class="overlay" id="overlay">
+    <h1 id="ov-title">便當裝好裝滿</h1>
+    <div id="ov-text">
+      <p>營養午餐便當要裝滿！每次給 3 塊菜，拖進便當盒，排滿一排或一列就吃掉，三塊都放不下就結束。</p>
+      <div class="steps"><div><b>拖曳菜</b>放進便當<br>綠色＝放得下</div><div><b>排滿一排</b>或一列<br>就吃掉</div><div><b>連續吃掉</b>倍率一直加</div></div>
+      <p>不能旋轉。放不下的菜會變淡，記得幫大塊的菜留位子。</p>
+    </div>
+    <div class="row"><button class="btn" id="ov-btn">開始裝便當</button><span class="keys">電腦：滑鼠拖曳</span></div>
+  </section>
+</main>
+<script>
+(() => {
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const stage = $('stage'), layer = $('layer'), ov = $('overlay'), cv = $('gl'), g = cv.getContext('2d');
+let actx = null;
+function tone(f1, f2 = f1, dur = .1, type = 'triangle', vol = .05, delay = 0) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), gn = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+const chime = (notes = [660, 880, 1175], gap = .07) => notes.forEach((f, n) => tone(f, undefined, .12, 'triangle', .05, n * gap));
+const FONT = '"Chiron GoRound TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+// 固定種子的亂數：每個人玩到的第 N 關都一樣
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const shuffle = (a, r = Math.random) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+const dayNo = k => Math.round(Date.parse(k + 'T12:00:00Z') / 864e5);
+// 畫布跟著舞台大小，處理高解析度螢幕
+let VW = 1, VH = 1, DPR = 1;
+function fit2d() { const r = cv.getBoundingClientRect(); if (!r.width) return false; VW = r.width; VH = r.height; DPR = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0); return true; }
+function pop(x, y, text, cls = 'ok', ms = 900) { const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function banner(text, ms = 1700) { const d = document.createElement('div'); d.className = 'banner'; d.textContent = text; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const postScore = (game, score) => { try { parent.postMessage({ type: 'arcade:score', game, score }, '*'); } catch (e) {} };   // 交給大廳上傳排行榜
+function gameOver(title, statsHtml, btn = '再玩一次') {
+  ov.hidden = false; $('ov-title').textContent = title; $('ov-text').innerHTML = statsHtml; $('ov-btn').textContent = btn;
+}
+const statsGrid = items => `<div class="stats">${items.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+
+
+/* ---------- 規則數值（見 便當裝好裝滿-GDD.md） ---------- */
+const GAME = 'bento', N = 8;
+// 每種形狀一道菜：[名字, 底色, 花紋色, 花紋]
+const FOOD = [
+  ['白飯', '#fbf7ee', '#e6dcc4', 'rice'], ['排骨', '#b5672f', '#7e3f17', 'grill'], ['滷蛋', '#c98a3c', '#f5d27a', 'egg'],
+  ['青菜', '#5aa83c', '#2f7a22', 'leaf'], ['香腸', '#d9473b', '#a42a22', 'dots'], ['玉米', '#f4c531', '#d89a14', 'dots'], ['魚排', '#e8a35c', '#b86d2c', 'grill']
+];
+const SHAPES = [
+  [[0, 0]], [[0, 0], [1, 0]], [[0, 0], [0, 1]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [0, 2]],
+  [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [0, 1], [0, 2], [0, 3]], [[0, 0], [1, 0], [0, 1], [1, 1]],
+  [[0, 0], [0, 1], [1, 1]], [[1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [0, 1]], [[0, 0], [1, 0], [1, 1]],
+  [[0, 0], [0, 1], [0, 2], [1, 2]], [[1, 0], [1, 1], [1, 2], [0, 2]], [[0, 0], [1, 0], [2, 0], [1, 1]],
+  [[0, 0], [1, 0], [1, 1], [2, 1]], [[1, 0], [2, 0], [0, 1], [1, 1]],
+  [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]], [[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]],
+  [[0, 0], [0, 1], [0, 2], [1, 2], [2, 2]], [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]
+];
+const foodOf = si => FOOD[si % FOOD.length];
+
+/* ---------- 狀態 ---------- */
+let grid, tray, score, streak, bestStreak, lines, placed, state = 'ready', drag = null, flash = [], best = store.get('bento.best', 0);
+$('best').textContent = best;
+const hud = () => { $('score').textContent = score; $('lv').textContent = streak > 1 ? `連消 ×${(1 + .5 * (streak - 1)).toFixed(1)}` : '拖曳菜放進便當'; };
+const fits = (sh, x, y) => sh.every(([dx, dy]) => { const X = x + dx, Y = y + dy; return X >= 0 && Y >= 0 && X < N && Y < N && grid[Y * N + X] < 0; });
+const canPlaceAny = si => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (fits(SHAPES[si], x, y)) return true; return false; };
+// 新的一輪：空間越少越少給大塊，且至少有一塊放得下
+function deal() {
+  const free = grid.filter(v => v < 0).length;
+  for (let at = 0; at < 40; at++) {
+    const t = [0, 1, 2].map(() => { let si; do { si = Math.floor(Math.random() * SHAPES.length); } while (SHAPES[si].length > 5 && free < 30 && Math.random() < .7); return si; });
+    if (at > 30 || t.some(canPlaceAny)) { tray = t.map(si => ({ si, used: false })); return; }
+  }
+}
+
+/* ---------- 版面 ---------- */
+let S = 40, ox = 0, oy = 0, trayY = 0, TS = 18;
+function layout() {
+  if (!fit2d()) return;
+  S = Math.min(48, (VW - 40) / N, (VH - 200) / N); ox = (VW - S * N) / 2; oy = 28;
+  trayY = oy + S * N + 30; TS = Math.min(20, (VW - 60) / 15);
+}
+const trayX = i => VW * (i + .5) / 3;
+
+/* ---------- 畫圖 ---------- */
+function cell(x, y, s, fi, alpha = 1) {
+  const [, c, pc, pat] = FOOD[fi]; g.save(); g.globalAlpha = alpha;
+  rrect(x + 1.5, y + 1.5, s - 3, s - 3, s * .18); g.fillStyle = c; g.fill();
+  g.fillStyle = 'rgba(255,255,255,.35)'; rrect(x + 3, y + 3, s - 6, s * .28, s * .12); g.fill();
+  g.fillStyle = pc; g.strokeStyle = pc; g.lineWidth = Math.max(1, s * .06);
+  if (pat === 'rice') for (const [a, b] of [[.3, .45], [.6, .4], [.45, .7], [.72, .68], [.25, .75]]) { g.beginPath(); g.ellipse(x + s * a, y + s * b, s * .07, s * .04, a * 3, 0, 7); g.fill(); }
+  else if (pat === 'grill') for (const k of [.38, .62]) { g.beginPath(); g.moveTo(x + s * .2, y + s * k); g.lineTo(x + s * .8, y + s * (k - .1)); g.stroke(); }
+  else if (pat === 'egg') { g.beginPath(); g.arc(x + s * .5, y + s * .58, s * .2, 0, 7); g.fill(); }
+  else if (pat === 'leaf') { g.beginPath(); g.moveTo(x + s * .25, y + s * .75); g.quadraticCurveTo(x + s * .5, y + s * .3, x + s * .78, y + s * .3); g.stroke(); }
+  else for (const [a, b] of [[.35, .45], [.65, .5], [.5, .72]]) { g.beginPath(); g.arc(x + s * a, y + s * b, s * .07, 0, 7); g.fill(); }
+  g.restore();
+}
+function drawShape(si, cx, cy, s, alpha = 1) {
+  const sh = SHAPES[si], w = Math.max(...sh.map(p => p[0])) + 1, h = Math.max(...sh.map(p => p[1])) + 1;
+  sh.forEach(([dx, dy]) => cell(cx - w * s / 2 + dx * s, cy - h * s / 2 + dy * s, s, si % FOOD.length, alpha));
+}
+function draw(t) {
+  g.clearRect(0, 0, VW, VH);
+  // 便當盒：木框＋格子
+  g.fillStyle = '#6b3f22'; rrect(ox - 14, oy - 14, S * N + 28, S * N + 28, 18); g.fill();
+  g.fillStyle = '#8a5530'; rrect(ox - 8, oy - 8, S * N + 16, S * N + 16, 12); g.fill();
+  g.fillStyle = '#efe4cc'; g.fillRect(ox, oy, S * N, S * N);
+  g.strokeStyle = 'rgba(120,80,40,.18)'; g.lineWidth = 1;
+  for (let k = 1; k < N; k++) { g.beginPath(); g.moveTo(ox + k * S, oy); g.lineTo(ox + k * S, oy + S * N); g.moveTo(ox, oy + k * S); g.lineTo(ox + S * N, oy + k * S); g.stroke(); }
+  for (let i = 0; i < N * N; i++) if (grid[i] >= 0) cell(ox + (i % N) * S, oy + Math.floor(i / N) * S, S, grid[i]);
+  // 拖曳中的預覽
+  if (drag && drag.gx != null) {
+    const sh = SHAPES[tray[drag.i].si], ok = fits(sh, drag.gx, drag.gy);
+    sh.forEach(([dx, dy]) => { const X = drag.gx + dx, Y = drag.gy + dy; if (X < 0 || Y < 0 || X >= N || Y >= N) return; g.fillStyle = ok ? 'rgba(90,200,90,.45)' : 'rgba(230,80,70,.4)'; g.fillRect(ox + X * S + 2, oy + Y * S + 2, S - 4, S - 4); });
+  }
+  flash = flash.filter(f => { f.t -= 1 / 60; g.fillStyle = `rgba(255,255,220,${Math.max(0, f.t * 2)})`; f.cells.forEach(i => g.fillRect(ox + (i % N) * S, oy + Math.floor(i / N) * S, S, S)); return f.t > 0; });
+  // 托盤
+  g.fillStyle = 'rgba(255,255,255,.35)'; rrect(12, trayY - 8, VW - 24, TS * 5 + 30, 16); g.fill();
+  tray.forEach((p, i) => { if (p.used || (drag && drag.i === i)) return; const ok = canPlaceAny(p.si); drawShape(p.si, trayX(i), trayY + TS * 2.6, TS, ok ? 1 : .35); });
+  if (drag) drawShape(tray[drag.i].si, drag.x, drag.y, S, .92);
+}
+
+/* ---------- 拖曳 ---------- */
+const LIFT = 70;                                           // 拖著的菜在手指上方，手指不會擋住
+function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+cv.addEventListener('pointerdown', e => {
+  if (state !== 'play') return; const p = pos(e); if (p.y < trayY - 10) return;
+  const i = Math.max(0, Math.min(2, Math.floor(p.x / (VW / 3)))); if (tray[i].used) return;
+  cv.setPointerCapture(e.pointerId); drag = { i, x: p.x, y: p.y - LIFT }; move(p); tone(600, 700, .04);
+});
+function move(p) {
+  const sh = SHAPES[tray[drag.i].si], w = Math.max(...sh.map(q => q[0])) + 1, h = Math.max(...sh.map(q => q[1])) + 1;
+  drag.x = p.x; drag.y = p.y - LIFT;
+  const gx = Math.round((drag.x - w * S / 2 - ox) / S), gy = Math.round((drag.y - h * S / 2 - oy) / S);
+  drag.gx = gx > -w && gy > -h && gx < N && gy < N ? gx : null; drag.gy = gy;
+}
+cv.addEventListener('pointermove', e => { if (drag) move(pos(e)); });
+const up = () => { if (!drag) return; const d = drag; drag = null; if (d.gx != null) place(d.i, d.gx, d.gy); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; });
+
+function place(i, x, y) {
+  const p = tray[i], sh = SHAPES[p.si]; if (p.used || !fits(sh, x, y)) { tone(200, 150, .08, 'square', .03); return false; }
+  sh.forEach(([dx, dy]) => { grid[(y + dy) * N + x + dx] = p.si % FOOD.length; }); p.used = true; placed++;
+  let pts = sh.length; tone(440, 520, .06);
+  const full = [];
+  for (let r = 0; r < N; r++) if ([...Array(N).keys()].every(c => grid[r * N + c] >= 0)) full.push(...[...Array(N).keys()].map(c => r * N + c));
+  let k = 0;
+  for (let r = 0; r < N; r++) if ([...Array(N).keys()].every(c => grid[r * N + c] >= 0)) k++;
+  for (let c = 0; c < N; c++) if ([...Array(N).keys()].every(r => grid[r * N + c] >= 0)) { k++; for (let r = 0; r < N; r++) full.push(r * N + c); }
+  if (k) {
+    streak++; bestStreak = Math.max(bestStreak, streak); lines += k;
+    const gain = Math.round(10 * k * k * (1 + .5 * (streak - 1))); pts += gain;
+    [...new Set(full)].forEach(j => { grid[j] = -1; }); flash.push({ cells: [...new Set(full)], t: .45 });
+    pop(ox + S * N / 2, oy + S * N / 2, k > 1 ? `${k} 條！+${gain}` : `+${gain}`, k > 1 || streak > 2 ? 'perfect' : 'ok');
+    chime(k > 1 ? [660, 880, 1175, 1568] : [660, 880]);
+    if (grid.every(v => v < 0)) { pts += 300; banner('便當吃光光！+300'); }
+  } else streak = 0;
+  score += pts;
+  if (tray.every(q => q.used)) deal();
+  hud();
+  if (!tray.some(q => !q.used && canPlaceAny(q.si))) setTimeout(end, 500), state = 'ending';
+  return true;
+}
+
+/* ---------- 流程 ---------- */
+function start() { ov.hidden = true; grid = new Array(N * N).fill(-1); score = 0; streak = 0; bestStreak = 0; lines = 0; placed = 0; state = 'play'; deal(); layout(); hud(); }
+function end() {
+  state = 'over'; postScore(GAME, score);
+  const rec = score > best; if (rec) { best = score; store.set('bento.best', best); $('best').textContent = best; }
+  gameOver(rec && score ? '新紀錄 🎉' : '便當裝不下了！', `<p>消了 <b>${lines}</b> 條、放了 <b>${placed}</b> 塊菜，得到 <b class="rec">${score}</b> 分。</p>` +
+    statsGrid([[lines, '消幾條'], [bestStreak, '最長連消'], [placed, '放幾塊'], [best, '最高紀錄']]));
+}
+$('ov-btn').addEventListener('click', start);
+addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && state !== 'play') { e.preventDefault(); start(); } });
+function loop(now) { draw(now / 1000); requestAnimationFrame(loop); }
+addEventListener('resize', layout);
+grid = new Array(N * N).fill(-1); score = 0; streak = 0; deal(); layout(); hud(); requestAnimationFrame(loop);
+
+
+})();
+</script>
+</body>
+</html>
