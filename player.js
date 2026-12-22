@@ -44,7 +44,8 @@ export const GOALS = {
   tugwar: [400, 1200],     // 拔河比賽（分）← 猜的，上線後再調
   spotdiff: [600, 1800],   // 教室找不同（分）← 猜的，上線後再調
   squat: [800, 2500],      // 蘿蔔蹲（分）← 猜的，上線後再調
-  lantern: [400, 1200]     // 平溪放天燈（分）← 猜的，上線後再調
+  lantern: [400, 1200],    // 平溪放天燈（分）← 猜的，上線後再調
+  pickred: [50, 90]        // 撿紅點（分）← 猜的，上線後再調
 };
 const needOf = lv => 100 + 20 * lv;                          // 從 lv 升到 lv+1 需要的夜市券
 export function levelOf(xp) {

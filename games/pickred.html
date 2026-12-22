@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>撿紅點</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<style>
+/* 版面：上面三個電腦同學、中間綠色牌桌和牌堆、下面你的手牌；下方工具列 */
+:root{--paper:#fff8e6;--ink:#2a2a2a;--text:#f6f3ea;--muted:#d7d0c0;--red:#e0483e;--ok:#3fa46a;--gold:#ffd23f;--accent:#c0392b;--accent2:#7a1f16;
+  --display:"Chiron GoRound TC","Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color-scheme:dark}
+html{height:100%;box-sizing:border-box;background:#2a0a08}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{height:100%;margin:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px 12px;
+  background:radial-gradient(120% 50% at 50% 0%,#a8322a,#2a0a08 70%);color:var(--text);font-family:var(--display);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.hud{width:100%;max-width:560px;display:flex;align-items:center;gap:12px}
+.brand{flex:1;min-width:0;font-weight:900;font-size:1.05rem;letter-spacing:.06em;white-space:nowrap}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.stat span{font-size:.64rem;color:var(--muted);letter-spacing:.12em}
+.stat b{font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.lives{color:#ff6b6b;letter-spacing:.05em}
+.stage{position:relative;flex:1;min-height:0;width:100%;max-width:560px;border-radius:14px;overflow:hidden;touch-action:none;background:linear-gradient(#f6e3c0,#e9c993);box-shadow:0 0 0 1px rgba(255,255,255,.15),0 20px 50px rgba(0,0,0,.5)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pill{position:absolute;padding:4px 10px;border-radius:999px;background:rgba(20,20,24,.72);font-weight:900;font-size:.85rem}
+.pill.l{left:10px;top:10px;color:var(--gold)}.pill.r{right:10px;top:10px;font-variant-numeric:tabular-nums}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:1rem;white-space:nowrap;text-shadow:0 2px 3px #000;animation:pop .9s ease-out forwards}
+.pop.perfect{color:var(--gold);font-size:1.15rem}.pop.ok{color:#fff}.pop.bad{color:#ff8a80;font-size:1.15rem}
+@keyframes pop{0%{transform:translate(-50%,-30%) scale(.7);opacity:0}20%{transform:translate(-50%,-60%) scale(1.05);opacity:1}100%{transform:translate(-50%,-150%);opacity:0}}
+.hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:.8rem;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
+.banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:7px 18px;border-radius:999px;background:var(--accent);color:#fff;font-weight:900;font-size:1.05rem;white-space:nowrap;animation:fade 1.7s ease-out forwards;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+@keyframes fade{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+.flash{position:absolute;inset:0;background:rgba(224,72,62,.35);animation:flash .35s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+.overlay{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%) rotate(-1deg);z-index:5;padding:18px 16px 14px;background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;max-height:94%;overflow:auto}
+.overlay h1{margin:0;font-weight:900;font-size:1.4rem;color:var(--accent)}
+.overlay p{margin:0;font-size:.92rem;line-height:1.7}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.steps div{background:#f1e9d2;border-radius:8px;padding:6px 3px;font-size:.76rem;line-height:1.4}
+.steps b{display:block;font-size:1rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:#f1e9d2;border-radius:6px;padding:4px 2px}.stats b{display:block;font-size:1.05rem}.stats span{font-size:.68rem;color:#6b5f48}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{appearance:none;border:0;border-radius:8px;background:var(--accent);color:#fff;font:900 1rem var(--display);padding:10px 20px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 var(--accent2)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--accent2)}
+.keys{font-size:.8rem;color:#6b5f48}
+.rec{color:var(--red);font-weight:900}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+#gl{height:calc(100% - 62px)}
+.bar{position:absolute;left:0;right:0;bottom:0;height:62px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;background:rgba(40,24,14,.92);pointer-events:auto}
+.tb{appearance:none;border:0;border-radius:10px;padding:9px 14px;background:#ffd23f;color:#3a2410;font:900 .95rem var(--display);box-shadow:0 3px 0 #a8861a;cursor:pointer;min-height:42px}
+.tb:active{transform:translateY(2px);box-shadow:0 1px 0 #a8861a}.tb:disabled{opacity:.4;cursor:default}
+.tb.alt{background:#f6f3ea;box-shadow:0 3px 0 #a89c84}
+.low{color:#ff6b6b;animation:blink .5s steps(2) infinite}@keyframes blink{50%{opacity:.4}}
+.banner{top:22%}
+
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">撿紅點</div>
+  <div class="stat"><span>紅點</span><b id="score">0</b></div>
+  <div class="stat"><span>牌堆</span><b id="left">24</b></div>
+  <div class="stat"><span>最高</span><b id="best">0</b></div>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl"></canvas>
+  <div class="layer" id="layer">
+    <div class="bar"><span class="pill" style="position:static">湊 10 或同點就吃・只算紅牌</span><button class="tb" id="b-drop" type="button" hidden>丟到桌上</button></div>
+  </div>
+  <section class="overlay" id="overlay">
+    <h1 id="ov-title">撿紅點</h1>
+    <div id="ov-text">
+      <p>過年打牌！手上的牌和桌上的牌湊成 10（A+9、2+8…），或 10、J、Q、K 同點，就能吃下來；最後算紅色牌的點數。</p>
+      <div class="steps"><div><b>點手牌</b>能吃的桌上牌<br>會發亮</div><div><b>吃不到</b>再點一次<br>丟到桌上</div><div><b>翻牌堆</b>翻到能配<br>自動吃</div></div>
+      <p>紅 A＝20 點、紅 2～9＝牌面點數、紅 10～K＝10 點，黑牌 0 點。紅點最多的人贏，第一名再 +30！</p>
+    </div>
+    <div class="row"><button class="btn" id="ov-btn">開始打牌</button><span class="keys">電腦：滑鼠點</span></div>
+  </section>
+</main>
+<script>
+(() => {
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const stage = $('stage'), layer = $('layer'), ov = $('overlay'), cv = $('gl'), g = cv.getContext('2d');
+let actx = null;
+function tone(f1, f2 = f1, dur = .1, type = 'triangle', vol = .05, delay = 0) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), gn = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+const chime = (notes = [660, 880, 1175], gap = .07) => notes.forEach((f, n) => tone(f, undefined, .12, 'triangle', .05, n * gap));
+const FONT = '"Chiron GoRound TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+// 固定種子的亂數：每個人玩到的第 N 關都一樣
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const shuffle = (a, r = Math.random) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+const dayNo = k => Math.round(Date.parse(k + 'T12:00:00Z') / 864e5);
+// 畫布跟著舞台大小，處理高解析度螢幕
+let VW = 1, VH = 1, DPR = 1;
+function fit2d() { const r = cv.getBoundingClientRect(); if (!r.width) return false; VW = r.width; VH = r.height; DPR = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0); return true; }
+function pop(x, y, text, cls = 'ok', ms = 900) { const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function banner(text, ms = 1700) { const d = document.createElement('div'); d.className = 'banner'; d.textContent = text; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const postScore = (game, score) => { try { parent.postMessage({ type: 'arcade:score', game, score }, '*'); } catch (e) {} };   // 交給大廳上傳排行榜
+function gameOver(title, statsHtml, btn = '再玩一次') {
+  ov.hidden = false; $('ov-title').textContent = title; $('ov-text').innerHTML = statsHtml; $('ov-btn').textContent = btn;
+}
+const statsGrid = items => `<div class="stats">${items.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+
+
+/* ---------- 規則數值（見 撿紅點-GDD.md） ---------- */
+const GAME = 'pickred', HAND = 6, TABLE0 = 4, WIN_BONUS = 30, STEP = 600;
+const SUIT = ['♠', '♥', '♦', '♣'], RANK = ['', 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const NAMES = ['你', '小明', '阿美', '志豪'], FACES = ['😊', '🧒', '👧', '👦'];
+const isRed = c => c.s === 1 || c.s === 2;
+const pts = c => isRed(c) ? (c.r === 1 ? 20 : c.r >= 10 ? 10 : c.r) : 0;
+const pairs = (a, b) => (a.r <= 9 && b.r <= 9 && a.r + b.r === 10) || (a.r >= 10 && a.r === b.r);
+const sleep = ms => new Promise(r => setTimeout(r, ms / speed));
+let speed = 1;
+
+/* ---------- 狀態 ---------- */
+let deck, stock, table, hands, got, turn, state = 'ready', sel = null, busy = false, best = store.get('pickred.best', 0), flying = [], msg = '', round = 0;
+$('best').textContent = best;
+const VIEW = new Map();                        // 每張牌目前畫在哪（做移動動畫）
+function newDeal() {
+  deck = []; let id = 0; for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) deck.push({ id: id++, s, r });
+  shuffle(deck); hands = [[], [], [], []]; got = [[], [], [], []];
+  for (let k = 0; k < HAND; k++) for (let p = 0; p < 4; p++) hands[p].push(deck.pop());
+  table = []; for (let k = 0; k < TABLE0; k++) table.push(deck.pop()); stock = deck; VIEW.clear(); flying = [];
+  hands[0].sort((a, b) => a.r - b.r || a.s - b.s);
+}
+const score = p => got[p].reduce((a, c) => a + pts(c), 0);
+function hud() { $('score').textContent = score(0); $('left').textContent = stock.length; }
+
+/* ---------- 版面 ---------- */
+let CW = 50, CH = 70, L = {};
+function layout() {
+  if (!fit2d()) return;
+  CW = Math.max(46, Math.min(66, (VW - 24) / 6.4)); CH = CW * 1.4;
+  L.handY = VH - CH - 14; L.tableY = 96 + CH * .2; L.tableH = Math.min(L.handY - L.tableY - 30, (CH + 10) * 3 + 10);
+  const extra = L.handY - 30 - L.tableY - L.tableH; if (extra > 0) L.tableY += extra * .45;   // 空間多就把牌桌往中間放
+}
+const avatarPos = p => p === 0 ? { x: VW / 2, y: VH - CH * .5 - 10 } : { x: VW * (2 * p - 1) / 6, y: 44 };
+function tablePos(i) {
+  const cols = Math.max(4, Math.floor((VW - 90) / (CW + 8))), gx = CW + 8, rows = Math.ceil(Math.max(table.length, i + 1) / cols), gy = Math.min(CH + 10, (L.tableH - CH - 6) / Math.max(1, rows - 1)), x0 = 78 + ((VW - 90) - cols * gx) / 2;
+  return { x: x0 + (i % cols) * gx + CW / 2, y: L.tableY + Math.floor(i / cols) * gy + CH / 2 };
+}
+const stockPos = () => ({ x: 14 + CW / 2, y: L.tableY + CH / 2 + 6 });
+function handPos(i, n) { const gap = Math.min(CW + 6, (VW - 20 - CW) / Math.max(1, n - 1)); const x0 = VW / 2 - gap * (n - 1) / 2; return { x: x0 + i * gap, y: L.handY + CH / 2 - (sel && sel.id === hands[0][i].id ? 14 : 0) }; }
+
+/* ---------- 畫牌 ---------- */
+function drawCard(c, x, y, face = true, glow = 0, sc = 1) {
+  const w = CW * sc, h = CH * sc; g.save(); g.translate(x, y);
+  if (glow) { g.shadowColor = glow === 2 ? '#ffd23f' : 'rgba(255,210,63,.9)'; g.shadowBlur = 18; }
+  rrect(-w / 2, -h / 2, w, h, 6 * sc); g.fillStyle = face ? '#fffdf6' : '#c0392b'; g.fill(); g.shadowBlur = 0;
+  g.lineWidth = glow ? 3 : 1; g.strokeStyle = glow ? '#ffb000' : 'rgba(60,40,30,.35)'; g.stroke();
+  if (!face) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1.5; rrect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8, 4); g.stroke(); g.fillStyle = 'rgba(255,255,255,.35)'; g.font = `900 ${w * .42}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('福', 0, 2); g.restore(); return; }
+  const col = isRed(c) ? '#d42a2a' : '#222';
+  g.fillStyle = col; g.textAlign = 'left'; g.textBaseline = 'top'; g.font = `900 ${w * .34}px ${FONT}`; g.fillText(RANK[c.r], -w / 2 + 4, -h / 2 + 3);
+  g.font = `${w * .3}px sans-serif`; g.fillText(SUIT[c.s], -w / 2 + 4, -h / 2 + 3 + w * .34);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${w * .62}px sans-serif`; g.fillText(SUIT[c.s], w * .08, h * .14);
+  if (pts(c)) { g.fillStyle = '#d42a2a'; g.beginPath(); g.arc(w / 2 - 9 * sc, -h / 2 + 10 * sc, 9 * sc, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `900 ${10 * sc}px ${FONT}`; g.fillText(pts(c), w / 2 - 9 * sc, -h / 2 + 10.5 * sc); }
+  g.restore();
+}
+function place(c, x, y, k = .25) { let v = VIEW.get(c.id); if (!v) { v = { x, y }; VIEW.set(c.id, v); } v.x += (x - v.x) * k; v.y += (y - v.y) * k; return v; }
+function draw() {
+  g.clearRect(0, 0, VW, VH);
+  // 桌布
+  g.fillStyle = '#1f6b45'; rrect(6, L.tableY - 18, VW - 12, L.tableH + 26, 18); g.fill(); g.strokeStyle = '#d9b36a'; g.lineWidth = 3; g.stroke();
+  // 電腦同學
+  for (let p = 1; p < 4; p++) {
+    const a = avatarPos(p), on = state === 'play' && turn === p;
+    g.fillStyle = on ? '#ffd23f' : 'rgba(255,255,255,.85)'; rrect(a.x - Math.min(46, VW / 6 - 6), a.y - 30, Math.min(92, VW / 3 - 12), 60, 14); g.fill();
+    g.font = `26px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(FACES[p], a.x - 24, a.y - 6);
+    g.fillStyle = '#3a2410'; g.font = `900 13px ${FONT}`; g.fillText(NAMES[p], a.x + 16, a.y - 14);
+    g.fillStyle = '#d42a2a'; g.font = `900 15px ${FONT}`; g.fillText(score(p) + ' 點', a.x + 16, a.y + 4);
+    g.fillStyle = '#7a6a5a'; g.font = `700 11px ${FONT}`; g.fillText(`手牌 ${hands[p].length}`, a.x, a.y + 21);
+  }
+  // 牌堆
+  const sp = stockPos(); for (let k = Math.min(4, stock.length) - 1; k >= 0; k--) drawCard(null, sp.x - k * 1.5, sp.y - k * 1.5, false);
+  g.fillStyle = '#fff'; g.font = `900 12px ${FONT}`; g.textAlign = 'center'; g.fillText(`牌堆 ${stock.length}`, sp.x, sp.y + CH / 2 + 12);
+  // 桌上
+  const hint = sel ? table.filter(t => pairs(sel, t)) : [];
+  table.forEach((c, i) => { const p = tablePos(i), v = place(c, p.x, p.y); drawCard(c, v.x, v.y, true, hint.includes(c) ? 2 : 0); });
+  // 手牌
+  const H = hands[0], can = state === 'play' && turn === 0 && !busy;
+  H.forEach((c, i) => { const p = handPos(i, H.length), v = place(c, p.x, p.y); drawCard(c, v.x, v.y, true, can && table.some(t => pairs(c, t)) && !sel ? 1 : sel === c ? 2 : 0); });
+  // 飛行中的牌
+  flying = flying.filter(f => { f.t += DT * speed; const k = Math.min(1, f.t / f.dur), e = k * k * (3 - 2 * k); drawCard(f.c, f.x0 + (f.x1 - f.x0) * e, f.y0 + (f.y1 - f.y0) * e, f.face, 0, 1 - (f.shrink ? e * .5 : 0)); return k < 1 || (f.hold && f.hold()); });
+  // 我的分數
+  if (msg) { g.fillStyle = 'rgba(30,20,10,.75)'; g.font = `900 15px ${FONT}`; const w = g.measureText(msg).width + 28; rrect(VW / 2 - w / 2, L.handY - 46, w, 28, 14); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(msg, VW / 2, L.handY - 32); }
+}
+function fly(c, from, to, dur = .35, face = true, shrink = false) { flying.push({ c, x0: from.x, y0: from.y, x1: to.x, y1: to.y, t: 0, dur, face, shrink }); VIEW.delete(c.id); }
+const viewOf = c => VIEW.get(c.id) || { x: VW / 2, y: VH / 2 };
+
+/* ---------- 一手牌的動作 ---------- */
+async function capture(p, a, b) {                  // a：打出／翻出的牌，b：桌上的牌
+  const to = avatarPos(p), va = viewOf(a), vb = viewOf(b);
+  table.splice(table.indexOf(b), 1); got[p].push(a, b);
+  fly(a, va, vb, .25); await sleep(300); fly(a, vb, to, .4, true, true); fly(b, vb, to, .4, true, true);
+  const gain = pts(a) + pts(b); if (gain) { const s = p === 0 ? { x: vb.x, y: vb.y - 30 } : { x: to.x, y: to.y + 40 }; pop(s.x, s.y, `+${gain}`, gain >= 20 ? 'perfect' : 'ok'); }
+  if (p === 0) chime(gain ? [660, 880, 1175] : [660, 880]); else tone(500, 600, .08);
+  await sleep(420); hud();
+}
+async function discard(p, c, from) { const to = tablePos(table.length); fly(c, from, to, .35); await sleep(380); table.push(c); VIEW.set(c.id, { x: to.x, y: to.y }); tone(300, 260, .06); }
+function bestPair(c) { const m = table.filter(t => pairs(c, t)); return m.sort((a, b) => pts(b) - pts(a))[0] || null; }
+async function flipStock(p) {
+  if (!stock.length) return;
+  const c = stock.pop(), sp = stockPos(); hud();
+  fly(c, sp, { x: sp.x + CW + 10, y: sp.y }, .25); await sleep(300); VIEW.set(c.id, { x: sp.x + CW + 10, y: sp.y });
+  const m = bestPair(c);
+  if (m) await capture(p, c, m); else await discard(p, c, { x: sp.x + CW + 10, y: sp.y });
+}
+async function aiTurn(p) {
+  await sleep(STEP);
+  const H = hands[p]; let bestMove = null;
+  for (const c of H) for (const t of table) if (pairs(c, t)) { const v = pts(c) + pts(t); if (!bestMove || v > bestMove.v) bestMove = { c, t, v }; }
+  const from = avatarPos(p);
+  if (bestMove) { H.splice(H.indexOf(bestMove.c), 1); VIEW.set(bestMove.c.id, { x: from.x, y: from.y }); await capture(p, bestMove.c, bestMove.t); }
+  else { const c = H.slice().sort((a, b) => pts(a) - pts(b) || a.r - b.r)[0]; H.splice(H.indexOf(c), 1); await discard(p, c, from); }
+  await sleep(STEP * .5); await flipStock(p);
+}
+async function nextTurn() {
+  while (state === 'play') {
+    if (hands.every(h => !h.length)) return end();
+    turn = (turn + 1) % 4;
+    if (!hands[turn].length) continue;
+    if (turn === 0) { busy = false; msg = '輪到你：點一張手牌'; return; }
+    msg = `${NAMES[turn]} 出牌中…`; await aiTurn(turn);
+  }
+}
+
+/* ---------- 你的操作 ---------- */
+async function myPlay(c, t) {
+  busy = true; sel = null; msg = ''; $('b-drop').hidden = true;
+  hands[0].splice(hands[0].indexOf(c), 1);
+  if (t) await capture(0, c, t); else await discard(0, c, viewOf(c));
+  await sleep(STEP * .5); await flipStock(0); await nextTurn();
+}
+function hitCard(x, y, list, posFn) { for (let i = list.length - 1; i >= 0; i--) { const p = posFn(i, list.length); if (Math.abs(x - p.x) < CW / 2 && Math.abs(y - p.y) < CH / 2) return list[i]; } return null; }
+function tapAt(x, y) {
+  if (state !== 'play' || turn !== 0 || busy) return;
+  const h = hitCard(x, y, hands[0], handPos);
+  if (h) {
+    const m = table.filter(t => pairs(h, t));
+    if (sel === h && !m.length) return myPlay(h, null);                 // 再點一次＝丟出
+    sel = h; tone(700, undefined, .04);
+    if (m.length === 1) return myPlay(h, m[0]);
+    msg = m.length ? '點桌上發亮的牌吃下來' : '吃不到…再點一次丟到桌上'; $('b-drop').hidden = !!m.length; return;
+  }
+  const t = hitCard(x, y, table, tablePos);
+  if (t && sel && pairs(sel, t)) return myPlay(sel, t);
+  if (t && !sel) { msg = '先點一張手牌'; tone(200, undefined, .05); }
+}
+cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); tapAt(e.clientX - r.left, e.clientY - r.top); });
+$('b-drop').addEventListener('click', () => { if (sel && !table.some(t => pairs(sel, t)) && !busy) myPlay(sel, null); });
+
+/* ---------- 流程 ---------- */
+async function start() {
+  ov.hidden = true; state = 'play'; newDeal(); layout(); sel = null; busy = true; hud();
+  banner('發牌！', 900); await sleep(900); turn = 3; await nextTurn();
+}
+function end() {
+  state = 'over'; msg = ''; const sc = [0, 1, 2, 3].map(score), top = Math.max(...sc), win = sc[0] === top;
+  const total = sc[0] + (win ? WIN_BONUS : 0); $('score').textContent = total; postScore(GAME, total);
+  const rec = total > best; if (rec) { best = total; store.set('pickred.best', best); $('best').textContent = best; }
+  const rank = [0, 1, 2, 3].sort((a, b) => sc[b] - sc[a]);
+  gameOver(win ? (rec ? '新紀錄 🎉 你贏了！' : '你贏了！🧧') : '下次再贏回來！',
+    `<p>你吃到 <b>${sc[0]}</b> 點紅點${win ? `，第一名再 +${WIN_BONUS}` : ''}，得到 <b class="rec">${total}</b> 分。</p>` +
+    statsGrid(rank.map((p, k) => [sc[p], `${k + 1}. ${NAMES[p]}`])), '再打一局');
+}
+$('ov-btn').addEventListener('click', start);
+addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && state !== 'play' && !ov.hidden) { e.preventDefault(); start(); } });
+let DT = 1 / 60, lastT = performance.now();
+function loop(now) { DT = Math.min(.05, (now - lastT) / 1000); lastT = now; draw(); requestAnimationFrame(loop); }
+addEventListener('resize', layout); new ResizeObserver(layout).observe(stage);
+newDeal(); layout(); hud(); requestAnimationFrame(loop);
+
+
+})();
+</script>
+</body>
+</html>
