@@ -5,6 +5,135 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.5 system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>下課十分鐘</title>
+<!-- 🎄 聖誕裝飾（夜空、雪人、燭火）＋聖誕音樂（2027-01-15 23:59 台北時間後自動關閉；之後整段刪掉即可） -->
+<style>
+:root.xmas:not(#_){--sign:#c62828;--sign-ink:#fff8ec;--peg:#2e7d32}
+.xmas .sign{background-image:linear-gradient(135deg,#d93a32,#b71c1c)}
+.xmas .sign h1{position:relative;align-self:flex-start;margin-top:.3em}
+.xmas-hat{position:absolute;left:-.32em;top:-.5em;width:.9em;height:.9em;transform:rotate(-22deg);filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));pointer-events:none}
+.xmas-cap{position:absolute;left:50px;right:50px;top:-5px;height:13px;border-radius:8px;background:radial-gradient(circle at 8px 8px,#fff 7px,transparent 7.5px) 0 0/22px 13px repeat-x;filter:drop-shadow(0 2px 1px rgba(0,0,0,.12));pointer-events:none}
+.xmas-lights{position:absolute;left:52px;right:52px;top:10px;display:flex;justify-content:space-between;pointer-events:none}
+.xmas-lights i{width:9px;height:12px;border-radius:50% 50% 45% 45%;background:var(--c);box-shadow:0 0 8px var(--c);animation:xmas-blink 1.6s ease-in-out infinite;animation-delay:var(--d)}
+.xmas-lights i::before{content:"";display:block;width:5px;height:4px;margin:-3px auto 0;border-radius:1px;background:#2b3a2b}
+@keyframes xmas-blink{50%{opacity:.35;box-shadow:none}}
+/* 夜空：聖誕期間整面牆換成夜間配色（招牌維持紅色） */
+:root.xmas:not(#_):not(#__){--board:#0d1733;--hole:rgba(255,255,255,.07);--card:#1c2648;--ink:#eef1fb;--muted:#aab4d2;--line:#34406a;--accent:#ffb547;--on-accent:#2a1606;--shadow:rgba(0,0,0,.4);color-scheme:dark}
+.xmas-sky{position:fixed;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(90% 55% at 78% 0%,rgba(70,100,180,.55),transparent 70%),linear-gradient(180deg,rgba(30,50,105,.6),transparent 45%)}
+.xmas-sky svg{position:absolute;inset:0;width:100%;height:100%}
+/* 招牌右邊：雪人＋燭火 */
+.xmas .sign{padding-right:min(40%,270px);box-shadow:0 5px 0 rgba(0,0,0,.25),0 0 46px rgba(255,170,70,.28)}
+.xmas-scene{position:absolute;right:12px;bottom:6px;width:min(38%,250px);height:auto;overflow:visible;pointer-events:none}
+.xmas-fl{transform-box:fill-box;transform-origin:50% 100%;animation:xmas-flick 1.3s ease-in-out infinite}
+.xmas-fl.b{animation-duration:1.7s;animation-delay:-.4s}.xmas-fl.c{animation-duration:1.1s;animation-delay:-.8s}
+.xmas-halo{animation:xmas-glow 2.2s ease-in-out infinite}.xmas-halo.b{animation-duration:2.9s}.xmas-halo.c{animation-duration:1.8s}
+@keyframes xmas-flick{0%,100%{transform:scale(1,1) rotate(-2deg)}25%{transform:scale(.94,1.06) rotate(2deg)}50%{transform:scale(1.04,.95) rotate(-1deg);opacity:.9}75%{transform:scale(.97,1.04) rotate(3deg)}}
+@keyframes xmas-glow{0%,100%{opacity:.85}40%{opacity:.6}70%{opacity:1}}
+@media (max-width:560px){.xmas .sign{padding-right:22px;padding-bottom:110px}.xmas-scene{width:150px;right:50%;margin-right:-75px}}
+/* 卡片碰到時像被燭光照亮 */
+.xmas .card:hover,.xmas .card:focus-visible{box-shadow:0 0 0 1.5px rgba(255,181,71,.75),0 0 26px rgba(255,170,70,.45)}
+.xmas-music[aria-pressed="true"]{background:#2e7d32;color:#fff;border-color:#fff8ec}
+.xmas .shelf h2::before{content:"❄";color:#5aa9e6;font-size:.85em}
+#xmas-snow{position:fixed;inset:0;z-index:-1;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.xmas-lights i,.xmas-fl,.xmas-halo{animation:none}}
+</style>
+<script>
+(() => {
+  const END = new Date('2027-01-15T23:59:59+08:00');          // 過了就不顯示
+  if (Date.now() > END) return;
+  document.documentElement.classList.add('xmas');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  addEventListener('DOMContentLoaded', () => {
+    // 招牌：雪、燈串、聖誕帽、雪人和蠟燭、鈴聲文字
+    const XMAS_SCENE = '<svg class="xmas-scene" viewBox="0 0 300 230" aria-hidden="true"><defs><radialGradient id="xh"><stop offset="0" stop-color="#ffe2a0"/><stop offset=".25" stop-color="#ffb04a" stop-opacity=".55"/><stop offset=".6" stop-color="#ff8a2a" stop-opacity=".18"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient><linearGradient id="xf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff7a1a"/><stop offset=".55" stop-color="#ffc04a"/><stop offset="1" stop-color="#fff6c8"/></linearGradient><radialGradient id="xs" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d3ddf3"/></radialGradient><linearGradient id="xw" x1="0" x2="1"><stop offset="0" stop-color="#f6ead2"/><stop offset=".5" stop-color="#fffaf0"/><stop offset="1" stop-color="#e3d2b0"/></linearGradient></defs><ellipse class="xmas-halo" cx="200" cy="128" rx="70" ry="70" fill="url(#xh)"/><ellipse class="xmas-halo b" cx="240" cy="146" rx="62" ry="62" fill="url(#xh)"/><ellipse class="xmas-halo c" cx="278" cy="160" rx="55" ry="55" fill="url(#xh)"/><ellipse cx="150" cy="222" rx="150" ry="10" fill="#fff" opacity=".9"/><circle cx="90" cy="180" r="42" fill="url(#xs)"/><circle cx="90" cy="116" r="31" fill="url(#xs)"/><circle cx="90" cy="68" r="23" fill="url(#xs)"/><path d="M64 88q26 12 52 0l2 8q-28 12-56 0z" fill="#1f7a45"/><path d="M101 93l11 28 8-3-8-26z" fill="#1f7a45"/><rect x="69" y="39" width="42" height="7" rx="3" fill="#1b1b24"/><rect x="76" y="14" width="28" height="28" rx="3" fill="#1b1b24"/><rect x="76" y="34" width="28" height="5" fill="#ffd23f"/><circle cx="82" cy="63" r="3" fill="#1b1b24"/><circle cx="98" cy="63" r="3" fill="#1b1b24"/><path d="M90 70l21 5-21 3z" fill="#ff8a2a"/><path d="M80 79q10 7 20 0" stroke="#1b1b24" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-dasharray="1 5"/><g fill="#1b1b24"><circle cx="90" cy="112" r="3.2"/><circle cx="90" cy="127" r="3.2"/><circle cx="90" cy="168" r="3.6"/></g><path d="M60 114l-38-22M29 96l-10-12M34 99l-14 0M120 114l32-28M147 90l11-7M144 93l5-12" stroke="#6b4423" stroke-width="4" stroke-linecap="round" fill="none"/><rect x="190" y="140" width="20" height="76" rx="3" fill="url(#xw)"/><rect x="230" y="158" width="20" height="58" rx="3" fill="url(#xw)"/><rect x="268" y="172" width="20" height="44" rx="3" fill="url(#xw)"/><path d="M200 140v-7M240 158v-7M278 172v-7" stroke="#3a2a1a" stroke-width="2"/><path class="xmas-fl" d="M200 135c-8-9-5-19 0-29c5 10 8 20 0 29z" fill="url(#xf)"/><path class="xmas-fl b" d="M240 153c-7-8-4-17 0-26c4 9 7 18 0 26z" fill="url(#xf)"/><path class="xmas-fl c" d="M278 167c-6-7-4-15 0-23c4 8 6 16 0 23z" fill="url(#xf)"/><g fill="#fffbe6"><ellipse class="xmas-fl" cx="200" cy="129" rx="2.2" ry="5"/><ellipse class="xmas-fl b" cx="240" cy="148" rx="2" ry="4.6"/><ellipse class="xmas-fl c" cx="278" cy="162" rx="1.9" ry="4.2"/></g><path d="M182 216h114" stroke="#7a1f1a" stroke-width="6" stroke-linecap="round"/><g fill="#2e7d32"><path d="M176 216l12-9 3 9z"/><path d="M300 216l-12-9-3 9z"/></g><g fill="#ffd23f"><circle cx="188" cy="211" r="3.5"/><circle cx="288" cy="211" r="3.5"/></g></svg>';
+    const sign = document.querySelector('.sign'), h1 = sign && sign.querySelector('h1');
+    if (sign) {
+      sign.insertAdjacentHTML('afterbegin', '<div class="xmas-cap"></div><div class="xmas-lights">' +
+        Array.from({ length: 12 }, (_, i) => `<i style="--c:${['#ffd23f', '#4fc3f7', '#66bb6a', '#ff8a65', '#f48fb1'][i % 5]};--d:${(i % 3) * .5}s"></i>`).join('') + '</div>' + XMAS_SCENE);
+      const bell = sign.querySelector('.bell'), d = Math.ceil((new Date('2027-01-01T00:00:00+08:00') - Date.now()) / 864e5);
+      if (bell) bell.textContent = Date.now() < new Date('2026-12-26T00:00:00+08:00') ? '叮叮噹——叮叮噹——聖誕快樂！' : d > 0 ? `叮叮噹——跨年倒數 ${d} 天！` : '叮叮噹——新年快樂！';   // 1/1 起改新年快樂
+    }
+    if (h1) h1.insertAdjacentHTML('afterbegin', '<svg class="xmas-hat" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 31 C9 15 20 5 33 9 C27 13 27 22 30 31 Z" fill="#ff5a4e" stroke="#6d0a0a" stroke-width="2" stroke-linejoin="round"/><rect x="2" y="28" width="32" height="9" rx="4.5" fill="#fff" stroke="#c9c2b8" stroke-width="1.5"/><circle cx="34" cy="9" r="4.8" fill="#fff" stroke="#c9c2b8" stroke-width="1.5"/></svg>');
+    // 聖誕音樂：用 Web Audio 自己合成（Jingle Bells、Deck the Halls 都是公版曲），不用下載音檔
+    const actions = sign && sign.querySelector('.sign-actions');
+    if (actions) {
+      actions.insertAdjacentHTML('beforeend', '<button class="random alt xmas-music" id="xmas-music" type="button" aria-pressed="false">🔔 聖誕音樂</button>');
+      const btn = document.getElementById('xmas-music');
+      const N = n => 440 * 2 ** ((n - 69) / 12);                // MIDI 音高 → Hz
+      const P = s => s.trim().split(/\s+/).map(t => { const [n, d] = t.split(':'); return [n === 'r' ? null : +n, +d]; });
+      // 音高：C4=60；時值：拍
+      const JINGLE = { bpm: 150, bells: true, mel: P(`64:1 64:1 64:2 64:1 64:1 64:2 64:1 67:1 60:1.5 62:.5 64:4 65:1 65:1 65:1.5 65:.5 65:1 64:1 64:1 64:.5 64:.5 64:1 62:1 62:1 64:1 62:2 67:2
+        64:1 64:1 64:2 64:1 64:1 64:2 64:1 67:1 60:1.5 62:.5 64:4 65:1 65:1 65:1.5 65:.5 65:1 64:1 64:1 64:.5 64:.5 67:1 67:1 65:1 62:1 60:4`),
+        bass: 'C C C C F C D G C C C C F C G C' };
+      const DECK = { bpm: 120, bells: false, mel: P(`67:1.5 65:.5 64:1 62:1 60:1 62:1 64:1 60:1 62:.5 64:.5 65:.5 62:.5 64:1.5 62:.5 60:1 59:1 60:2
+        67:1.5 65:.5 64:1 62:1 60:1 62:1 64:1 60:1 62:.5 64:.5 65:.5 62:.5 64:1.5 62:.5 60:1 59:1 60:2
+        62:1.5 64:.5 65:1 62:1 64:1.5 65:.5 67:1 62:1 64:.5 66:.5 67:1 69:.5 71:.5 72:1 71:1 69:1 67:2
+        67:1.5 65:.5 64:1 62:1 60:1 62:1 64:1 60:1 69:.5 69:.5 69:.5 69:.5 67:1.5 65:.5 64:1 62:1 60:2`),
+        bass: 'C C G C C C G C G C D G C C F C' };
+      const ROOT = { C: 48, D: 50, F: 53, G: 43 }, LIST = [JINGLE, JINGLE, DECK];
+      let ac = null, master = null, on = false, timer = 0, song = 0, idx = 0, tNext = 0, beatPos = 0, noise = null;
+      function note(f, t, d, type, vol, out = master) {
+        const o = ac.createOscillator(), gn = ac.createGain(); o.type = type; o.frequency.value = f;
+        gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(vol, t + .01); gn.gain.exponentialRampToValueAtTime(.0008, t + d);
+        o.connect(gn).connect(out); o.start(t); o.stop(t + d + .05);
+      }
+      function bell(t) {                                          // 雪橇鈴：一小段高頻雜訊
+        const s = ac.createBufferSource(), f = ac.createBiquadFilter(), gn = ac.createGain(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = 7000;
+        gn.gain.setValueAtTime(.05, t); gn.gain.exponentialRampToValueAtTime(.001, t + .12); s.connect(f).connect(gn).connect(master); s.start(t); s.stop(t + .14);
+      }
+      function schedule() {                                       // 每 0.1 秒排好接下來 0.3 秒的音符
+        while (tNext < ac.currentTime + .3) {
+          const S = LIST[song % LIST.length], spb = 60 / S.bpm, [n, d] = S.mel[idx];
+          if (n) { note(N(n + 12), tNext, Math.max(.25, d * spb * 1.6), 'triangle', .16); note(N(n + 24), tNext, .35, 'sine', .05); }   // 音樂盒聲
+          for (let b = Math.ceil(beatPos - 1e-6); b < beatPos + d - 1e-6; b++) {                                                         // 每拍：低音＋鈴
+            const t = tNext + (b - beatPos) * spb, r = ROOT[S.bass.split(' ')[Math.floor(b / 4) % 16]];
+            if (b % 2 === 0) note(N(r + (b % 4 ? 7 : 0)), t, spb * 1.8, 'sine', .14);
+            if (S.bells) { bell(t); bell(t + spb / 2); }
+          }
+          tNext += d * spb; beatPos += d; idx++;
+          if (idx >= S.mel.length) { idx = 0; beatPos = 0; song++; tNext += spb * 2; }
+        }
+      }
+      function play() {
+        if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .5; master.connect(ac.destination);
+          noise = ac.createBuffer(1, ac.sampleRate * .2, ac.sampleRate); const ch = noise.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; }
+        ac.resume(); if (!timer) { tNext = ac.currentTime + .1; timer = setInterval(schedule, 100); schedule(); }
+      }
+      function stop() { clearInterval(timer); timer = 0; if (ac) ac.suspend(); }
+      const want = () => on && !document.hidden && !document.body.classList.contains('playing') && Date.now() <= END;   // 玩遊戲時停，回大廳再放
+      const sync = () => { want() ? play() : stop(); btn.setAttribute('aria-pressed', on); btn.textContent = on ? '🔔 音樂開' : '🔕 音樂關'; };
+      let pref = localStorage.getItem('xmas.music');                   // 預設開；瀏覽器規定要點一下畫面才能出聲
+      btn.textContent = pref === 'off' ? '🔕 音樂關' : '🔔 聖誕音樂';
+      btn.addEventListener('click', e => { e.stopPropagation(); on = !on; pref = on ? 'on' : 'off'; try { localStorage.setItem('xmas.music', pref); } catch (_) {} sync(); });
+      const first = e => { if (e.target === btn) return; removeEventListener('pointerdown', first, true); removeEventListener('keydown', first, true); if (pref !== 'off') { on = true; sync(); } };
+      addEventListener('pointerdown', first, true); addEventListener('keydown', first, true);
+      new MutationObserver(sync).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+      document.addEventListener('visibilitychange', sync);
+    }
+    // 夜空：月亮和星星（在飄雪後面）
+    document.body.insertAdjacentHTML('afterbegin', '<div class="xmas-sky" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMin slice"><g fill="#fff"><circle cx="6" cy="8" r="0.22" opacity="0.8"/><circle cx="14" cy="22" r="0.15" opacity="0.6"/><circle cx="23" cy="5" r="0.18" opacity="0.9"/><circle cx="31" cy="15" r="0.12" opacity="0.5"/><circle cx="42" cy="9" r="0.2" opacity="0.8"/><circle cx="50" cy="27" r="0.13" opacity="0.5"/><circle cx="57" cy="4" r="0.16" opacity="0.7"/><circle cx="64" cy="18" r="0.2" opacity="0.9"/><circle cx="71" cy="7" r="0.13" opacity="0.6"/><circle cx="93" cy="24" r="0.18" opacity="0.8"/><circle cx="97" cy="9" r="0.14" opacity="0.6"/><circle cx="8" cy="34" r="0.12" opacity="0.5"/><circle cx="37" cy="31" r="0.15" opacity="0.6"/><circle cx="88" cy="36" r="0.12" opacity="0.5"/></g><path d="M8 11a2.4 2.4 0 1 0 1.5 4.4a2 2 0 1 1 -1.5 -4.4z" fill="#fff4cf"/></svg></div>');
+    // 背景飄雪（在卡片後面，玩遊戲時暫停）
+    const cv = document.createElement('canvas'); cv.id = 'xmas-snow'; document.body.prepend(cv);
+    const g = cv.getContext('2d'); let W = 0, H = 0, flakes = [];
+    const size = () => { const r = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0);
+      flakes = Array.from({ length: Math.min(110, Math.round(W * H / 9000)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.2 + Math.random() * 2.6, v: 18 + Math.random() * 30, s: Math.random() * 6 })); };
+    const draw = () => { g.clearRect(0, 0, W, H); for (const f of flakes) { g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill(); g.stroke(); } };
+    const style = () => { const dark = getComputedStyle(document.documentElement).colorScheme === 'dark'; g.fillStyle = dark ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.95)'; g.strokeStyle = dark ? 'rgba(0,0,0,0)' : 'rgba(120,140,170,.35)'; g.lineWidth = 1; };
+    size(); style(); draw(); addEventListener('resize', () => { size(); style(); draw(); }); setInterval(style, 2000);   // 深淺色切換時跟著換
+    if (reduce) return;
+    let last = performance.now();
+    const tick = now => {
+      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      if (Date.now() > END) { cv.remove(); return; }
+      if (!document.hidden && !document.body.classList.contains('playing')) {
+        for (const f of flakes) { f.y += f.v * dt; f.x += Math.sin(now / 1000 + f.s) * 12 * dt; if (f.y > H + 5) { f.y = -5; f.x = Math.random() * W; } }
+        draw();
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+})();
+</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
