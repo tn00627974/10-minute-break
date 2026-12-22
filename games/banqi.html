@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>暗棋</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<style>
+/* 版面：中間 4×8 木頭棋盤，上面是電腦吃到的棋、下面是你吃到的棋 */
+:root{--paper:#fff8e6;--ink:#2a2a2a;--text:#f6f3ea;--muted:#d7d0c0;--red:#e0483e;--ok:#3fa46a;--gold:#ffd23f;--accent:#8a5a30;--accent2:#4a2a10;
+  --display:"Chiron GoRound TC","Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color-scheme:dark}
+html{height:100%;box-sizing:border-box;background:#1a0e04}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{height:100%;margin:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px 12px;
+  background:radial-gradient(120% 50% at 50% 0%,#6a4020,#1a0e04 70%);color:var(--text);font-family:var(--display);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.hud{width:100%;max-width:560px;display:flex;align-items:center;gap:12px}
+.brand{flex:1;min-width:0;font-weight:900;font-size:1.05rem;letter-spacing:.06em;white-space:nowrap}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.stat span{font-size:.64rem;color:var(--muted);letter-spacing:.12em}
+.stat b{font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.lives{color:#ff6b6b;letter-spacing:.05em}
+.stage{position:relative;flex:1;min-height:0;width:100%;max-width:560px;border-radius:14px;overflow:hidden;touch-action:none;background:linear-gradient(#5a3a22,#2e1c0e);box-shadow:0 0 0 1px rgba(255,255,255,.15),0 20px 50px rgba(0,0,0,.5)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pill{position:absolute;padding:4px 10px;border-radius:999px;background:rgba(20,20,24,.72);font-weight:900;font-size:.85rem}
+.pill.l{left:10px;top:10px;color:var(--gold)}.pill.r{right:10px;top:10px;font-variant-numeric:tabular-nums}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:1rem;white-space:nowrap;text-shadow:0 2px 3px #000;animation:pop .9s ease-out forwards}
+.pop.perfect{color:var(--gold);font-size:1.15rem}.pop.ok{color:#fff}.pop.bad{color:#ff8a80;font-size:1.15rem}
+@keyframes pop{0%{transform:translate(-50%,-30%) scale(.7);opacity:0}20%{transform:translate(-50%,-60%) scale(1.05);opacity:1}100%{transform:translate(-50%,-150%);opacity:0}}
+.hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:.8rem;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
+.banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:7px 18px;border-radius:999px;background:var(--accent);color:#fff;font-weight:900;font-size:1.05rem;white-space:nowrap;animation:fade 1.7s ease-out forwards;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+@keyframes fade{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+.flash{position:absolute;inset:0;background:rgba(224,72,62,.35);animation:flash .35s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+.overlay{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%) rotate(-1deg);z-index:5;padding:18px 16px 14px;background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;max-height:94%;overflow:auto}
+.overlay h1{margin:0;font-weight:900;font-size:1.4rem;color:var(--accent)}
+.overlay p{margin:0;font-size:.92rem;line-height:1.7}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.steps div{background:#f1e9d2;border-radius:8px;padding:6px 3px;font-size:.76rem;line-height:1.4}
+.steps b{display:block;font-size:1rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:#f1e9d2;border-radius:6px;padding:4px 2px}.stats b{display:block;font-size:1.05rem}.stats span{font-size:.68rem;color:#6b5f48}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{appearance:none;border:0;border-radius:8px;background:var(--accent);color:#fff;font:900 1rem var(--display);padding:10px 20px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 var(--accent2)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--accent2)}
+.keys{font-size:.8rem;color:#6b5f48}
+.rec{color:var(--red);font-weight:900}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+.low{color:#ff6b6b;animation:blink .5s steps(2) infinite}@keyframes blink{50%{opacity:.4}}
+.banner{top:22%}
+
+.side{position:absolute;right:10px;bottom:10px;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.85);color:#3a2410;font:900 .95rem var(--display);white-space:nowrap}
+
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">暗棋</div>
+  <div class="stat"><span>吃子分</span><b id="score">0</b></div>
+  <div class="stat"><span>手數</span><b id="moves">0</b></div>
+  <div class="stat"><span>最高</span><b id="best">0</b></div>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl"></canvas>
+  <div class="layer" id="layer">
+    <div class="side" id="side">先翻一顆決定顏色</div>
+  </div>
+  <section class="overlay" id="overlay">
+    <h1 id="ov-title">暗棋</h1>
+    <div id="ov-text">
+      <p>32 顆棋全部蓋著！輪流翻棋或走棋，大吃小，把電腦的棋吃光就贏。第一顆翻開的顏色就是你的顏色。</p>
+      <div class="steps"><div><b>翻棋</b>點蓋著的棋</div><div><b>走／吃</b>點自己的棋<br>再點發亮的格子</div><div><b>大小</b>帥仕相俥傌炮兵<br>兵可以吃帥</div></div>
+      <p>炮要隔剛好一顆棋才能吃（什麼都能打）。連續 40 手沒翻棋也沒吃子就和局。</p>
+    </div>
+    <div class="row"><button class="btn" id="ov-btn">開始下棋</button><span class="keys">電腦：滑鼠點</span></div>
+  </section>
+</main>
+<script>
+(() => {
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const stage = $('stage'), layer = $('layer'), ov = $('overlay'), cv = $('gl'), g = cv.getContext('2d');
+let actx = null;
+function tone(f1, f2 = f1, dur = .1, type = 'triangle', vol = .05, delay = 0) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), gn = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+const chime = (notes = [660, 880, 1175], gap = .07) => notes.forEach((f, n) => tone(f, undefined, .12, 'triangle', .05, n * gap));
+const FONT = '"Chiron GoRound TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+// 固定種子的亂數：每個人玩到的第 N 關都一樣
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const shuffle = (a, r = Math.random) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+const dayNo = k => Math.round(Date.parse(k + 'T12:00:00Z') / 864e5);
+// 畫布跟著舞台大小，處理高解析度螢幕
+let VW = 1, VH = 1, DPR = 1;
+function fit2d() { const r = cv.getBoundingClientRect(); if (!r.width) return false; VW = r.width; VH = r.height; DPR = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0); return true; }
+function pop(x, y, text, cls = 'ok', ms = 900) { const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function banner(text, ms = 1700) { const d = document.createElement('div'); d.className = 'banner'; d.textContent = text; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const postScore = (game, score) => { try { parent.postMessage({ type: 'arcade:score', game, score }, '*'); } catch (e) {} };   // 交給大廳上傳排行榜
+function gameOver(title, statsHtml, btn = '再玩一次') {
+  ov.hidden = false; $('ov-title').textContent = title; $('ov-text').innerHTML = statsHtml; $('ov-btn').textContent = btn;
+}
+const statsGrid = items => `<div class="stats">${items.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+
+
+/* ---------- 規則數值（見 暗棋-GDD.md） ---------- */
+const GAME = 'banqi', COLS = 4, ROWS = 8, DRAW_N = 40, WIN_PTS = 200, LEFT_PTS = 10, DRAW_PTS = 50;
+const NAME = [['兵', '炮', '傌', '俥', '相', '仕', '帥'], ['卒', '包', '馬', '車', '象', '士', '將']];
+const COUNT = [5, 2, 2, 2, 2, 2, 1], VAL = [5, 12, 10, 12, 15, 20, 50];
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const sleep = ms => new Promise(r => setTimeout(r, ms / speed));
+let speed = 1;
+
+/* ---------- 狀態 ---------- */
+let B, me = -1, turn = 0, state = 'ready', sel = -1, targets = [], busy = false, quiet = 0, moves = 0, got = [[], []], last = null, anim = null, msg = '';
+let best = store.get('banqi.best', 0); $('best').textContent = best;
+const rc = i => [Math.floor(i / COLS), i % COLS], at = (r, c) => r >= 0 && r < ROWS && c >= 0 && c < COLS ? r * COLS + c : -1;
+function newBoard() {
+  const ps = []; for (let s = 0; s < 2; s++) COUNT.forEach((n, k) => { for (let j = 0; j < n; j++) ps.push({ s, k, up: false }); });
+  B = shuffle(ps); me = -1; turn = 0; sel = -1; targets = []; quiet = 0; moves = 0; got = [[], []]; last = null;
+}
+// side：0＝你、1＝電腦；顏色在第一次翻棋時決定
+let colorOf = [-1, -1];
+const sideOfColor = col => colorOf[0] === col ? 0 : 1;
+function canEat(a, b) { if (a.k === 1) return false; if (a.k === 0 && b.k === 6) return true; if (a.k === 6 && b.k === 0) return false; return a.k >= b.k; }
+function movesFrom(i, col) {
+  const p = B[i], out = []; if (!p || !p.up || p.s !== col) return out;
+  const [r, c] = rc(i);
+  for (const [dr, dc] of DIRS) {
+    const j = at(r + dr, c + dc); if (j < 0) continue;
+    const q = B[j];
+    if (!q) out.push({ from: i, to: j });
+    else if (p.k !== 1 && q.up && q.s !== col && canEat(p, q)) out.push({ from: i, to: j, eat: q });
+    if (p.k === 1) {                                         // 炮：隔一顆打
+      let rr = r + dr, cc = c + dc, screen = false;
+      while (at(rr, cc) >= 0) {
+        const k = at(rr, cc), x = B[k];
+        if (x) { if (!screen) screen = true; else { if (x.up && x.s !== col) out.push({ from: i, to: k, eat: x }); break; } }
+        rr += dr; cc += dc;
+      }
+    }
+  }
+  return out;
+}
+function allMoves(col) { const out = []; for (let i = 0; i < B.length; i++) out.push(...movesFrom(i, col)); for (let i = 0; i < B.length; i++) if (B[i] && !B[i].up) out.push({ flip: i }); return out; }
+const piecesLeft = col => B.filter(p => p && p.s === col).length;
+
+/* ---------- 走一步 ---------- */
+async function doMove(side, m) {
+  busy = true;
+  if (m.flip != null) {
+    const p = B[m.flip]; anim = { flip: m.flip, t: 0 }; tone(520, 640, .06); await sleep(260); p.up = true; anim = null;
+    if (colorOf[0] < 0) { colorOf[side] = p.s; colorOf[1 - side] = 1 - p.s; me = colorOf[0]; banner(side === 0 ? `你是${p.s ? '黑' : '紅'}色！` : `電腦是${p.s ? '黑' : '紅'}色，你是${p.s ? '紅' : '黑'}色！`, 1300); paintSide(); }
+    quiet = 0; last = { to: m.flip };
+  } else {
+    const p = B[m.from]; anim = { from: m.from, to: m.to, t: 0, p }; B[m.from] = null; await sleep(220); anim = null;
+    if (m.eat) { got[side].push(m.eat); quiet = 0; const [r, c] = rc(m.to), s = cellXY(r, c); pop(s.x, s.y - 20, `吃${NAME[m.eat.s][m.eat.k]}！`, side === 0 ? 'ok' : 'bad'); side === 0 ? chime([660, 880, 1175]) : tone(300, 200, .15, 'square', .04); }
+    else { quiet++; tone(400, undefined, .04); }
+    B[m.to] = p; last = { from: m.from, to: m.to };
+  }
+  moves++; hud(); busy = false;
+}
+function hud() {
+  const pts = got[0].reduce((a, p) => a + VAL[p.k], 0); $('score').textContent = pts; $('moves').textContent = moves;
+}
+function paintSide() { const el = $('side'); el.textContent = me < 0 ? '先翻一顆決定顏色' : `你是${me ? '黑' : '紅'}色`; el.style.background = me < 0 ? '' : me ? '#222' : '#c0392b'; el.style.color = me < 0 ? '' : '#fff'; }
+
+/* ---------- 電腦 ---------- */
+function threatTo(col) {                                     // 對手下一步最多能吃到 col 多少分
+  let m = 0; for (const mv of allMoves(1 - col)) if (mv.eat && mv.eat.s === col) m = Math.max(m, VAL[mv.eat.k]); return m;
+}
+function aiPick(side = 1) {
+  const col = colorOf[side], list = allMoves(col); if (!list.length) return null;
+  const base = threatTo(col); let bestM = null, bv = -1e9;
+  for (const m of list) {
+    let v;
+    if (m.flip != null) {
+      // 翻棋：期望值 0，旁邊有自己大棋就扣一點（翻出敵人可能被吃）
+      const [r, c] = rc(m.flip); let near = 0;
+      for (const [dr, dc] of DIRS) { const j = at(r + dr, c + dc); if (j >= 0 && B[j] && B[j].up && B[j].s === col) near += VAL[B[j].k]; }
+      v = -base * .9 - near * .12 + Math.random() * 2;
+    } else {
+      const saveT = B[m.to], saveF = B[m.from]; B[m.to] = saveF; B[m.from] = null;
+      const risk = threatTo(col); B[m.from] = saveF; B[m.to] = saveT;
+      v = (m.eat ? VAL[m.eat.k] * 1.1 : 0) - risk * .9 + Math.random() * .8 - (m.eat ? 0 : .6);
+    }
+    if (v > bv) { bv = v; bestM = m; }
+  }
+  return bestM;
+}
+async function aiTurn() {
+  msg = '電腦想一想…'; await sleep(550);
+  const m = colorOf[1] < 0 ? { flip: pickHidden() } : aiPick();
+  if (!m) return finish(0);
+  await doMove(1, m); msg = '';
+  await afterTurn(1);
+}
+const pickHidden = () => { const h = B.map((p, i) => p && !p.up ? i : -1).filter(i => i >= 0); return h[Math.floor(Math.random() * h.length)]; };
+async function afterTurn(side) {
+  if (colorOf[0] >= 0) {
+    const opp = 1 - side, oc = colorOf[opp];
+    if (piecesLeft(oc) === 0 || (!allMoves(oc).length)) return finish(side);
+    if (quiet >= DRAW_N) return finish(-1);
+  }
+  turn = 1 - side;
+  if (turn === 1) await aiTurn(); else { msg = me < 0 ? '點一顆棋翻開' : '輪到你'; }
+}
+
+/* ---------- 版面與畫圖 ---------- */
+let S = 50, ox = 0, oy = 0;
+function layout() { if (!fit2d()) return; S = Math.min((VW - 24) / COLS, (VH - 150) / ROWS, 84); ox = (VW - S * COLS) / 2; oy = 74 + (VH - 150 - S * ROWS) / 2; }
+const cellXY = (r, c) => ({ x: ox + (c + .5) * S, y: oy + (r + .5) * S });
+function drawPiece(p, x, y, sx = 1, lift = 0) {
+  const R = S * .42; g.save(); g.translate(x, y - lift); g.scale(sx, 1);
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, R * .18 + lift, R, R * .9, 0, 0, 7); g.fill();
+  if (!p.up) {
+    const gr = g.createRadialGradient(-R * .3, -R * .3, R * .1, 0, 0, R); gr.addColorStop(0, '#b98a5a'); gr.addColorStop(1, '#7a5230');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.strokeStyle = '#5a3a20'; g.lineWidth = 2; g.stroke();
+    g.strokeStyle = 'rgba(255,230,190,.35)'; g.beginPath(); g.arc(0, 0, R * .7, 0, 7); g.stroke();
+  } else {
+    const gr = g.createRadialGradient(-R * .3, -R * .3, R * .1, 0, 0, R); gr.addColorStop(0, '#fffaf0'); gr.addColorStop(1, '#ead6b0');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R, 0, 7); g.fill(); g.strokeStyle = '#a07a4a'; g.lineWidth = 2; g.stroke();
+    const col = p.s ? '#222' : '#c0392b'; g.strokeStyle = col; g.lineWidth = 1.6; g.beginPath(); g.arc(0, 0, R * .78, 0, 7); g.stroke();
+    g.fillStyle = col; g.font = `900 ${R * 1.05}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(NAME[p.s][p.k], 0, R * .06);
+  }
+  g.restore();
+}
+function draw() {
+  g.clearRect(0, 0, VW, VH);
+  // 木頭棋盤
+  g.fillStyle = '#e8c58a'; rrect(ox - 10, oy - 10, S * COLS + 20, S * ROWS + 20, 12); g.fill(); g.strokeStyle = '#8a5a30'; g.lineWidth = 3; g.stroke();
+  g.strokeStyle = 'rgba(110,60,20,.55)'; g.lineWidth = 1.2;
+  for (let r = 0; r <= ROWS; r++) { g.beginPath(); g.moveTo(ox, oy + r * S); g.lineTo(ox + S * COLS, oy + r * S); g.stroke(); }
+  for (let c = 0; c <= COLS; c++) { g.beginPath(); g.moveTo(ox + c * S, oy); g.lineTo(ox + c * S, oy + S * ROWS); g.stroke(); }
+  g.fillStyle = 'rgba(110,60,20,.4)'; g.font = `900 ${S * .38}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  // 上一步
+  if (last) for (const k of [last.from, last.to]) if (k != null) { const [r, c] = rc(k); g.fillStyle = 'rgba(255,210,63,.35)'; g.fillRect(ox + c * S + 2, oy + r * S + 2, S - 4, S - 4); }
+  for (const t of targets) { const [r, c] = rc(t.to), p = cellXY(r, c); g.fillStyle = t.eat ? 'rgba(230,60,50,.45)' : 'rgba(60,170,90,.45)'; g.beginPath(); g.arc(p.x, p.y, t.eat ? S * .46 : S * .16, 0, 7); g.fill(); }
+  for (let i = 0; i < B.length; i++) {
+    const p = B[i]; if (!p) continue; const [r, c] = rc(i), q = cellXY(r, c);
+    if (anim && anim.flip === i) { anim.t += 1 / 16; drawPiece({ ...p, up: anim.t > .5 }, q.x, q.y, Math.abs(Math.cos(anim.t * Math.PI)), 6); continue; }
+    drawPiece(p, q.x, q.y, 1, sel === i ? 7 : 0);
+  }
+  if (anim && anim.p) { anim.t = Math.min(1, anim.t + 1 / 12); const [r0, c0] = rc(anim.from), [r1, c1] = rc(anim.to), a = cellXY(r0, c0), b = cellXY(r1, c1); drawPiece(anim.p, a.x + (b.x - a.x) * anim.t, a.y + (b.y - a.y) * anim.t, 1, 8); }
+  // 吃到的棋：電腦在上、你在下
+  for (const [side, y] of [[1, oy - 46], [0, oy + S * ROWS + 34]]) {
+    const list = got[side], w = Math.min(23, (VW - 90) / Math.max(1, list.length));
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.font = `900 12px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle';
+    g.fillText(side ? '電腦吃到：' : '你吃到：', 10, y);
+    list.forEach((p, n) => { g.save(); g.translate(78 + n * w, y); const k = 21 / (S * .84); g.scale(k, k); drawPiece(p, 0, 0); g.restore(); });
+  }
+  if (msg) { g.fillStyle = 'rgba(30,20,10,.75)'; g.font = `900 14px ${FONT}`; const w = g.measureText(msg).width + 26; rrect(VW / 2 - w / 2, oy + S * ROWS / 2 - 14, w, 28, 14); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(msg, VW / 2, oy + S * ROWS / 2 + 1); }
+}
+
+/* ---------- 你的操作 ---------- */
+async function tapAt(x, y) {
+  if (state !== 'play' || turn !== 0 || busy) return;
+  const c = Math.floor((x - ox) / S), r = Math.floor((y - oy) / S), i = at(r, c); if (i < 0) return;
+  const t = targets.find(t => t.to === i);
+  if (t) { sel = -1; targets = []; msg = ''; await doMove(0, t); return afterTurn(0); }
+  const p = B[i];
+  if (p && !p.up) { sel = -1; targets = []; msg = ''; await doMove(0, { flip: i }); return afterTurn(0); }
+  if (p && p.up && p.s === me) { sel = i; targets = movesFrom(i, me); tone(700, undefined, .04); if (!targets.length) msg = '這顆現在不能走'; else msg = ''; return; }
+  sel = -1; targets = [];
+}
+cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); tapAt(e.clientX - r.left, e.clientY - r.top); });
+
+/* ---------- 流程 ---------- */
+function start() { ov.hidden = true; colorOf = [-1, -1]; newBoard(); state = 'play'; busy = false; msg = '點一顆棋翻開'; paintSide(); layout(); hud(); }
+function finish(winner) {
+  state = 'over'; msg = ''; sel = -1; targets = [];
+  const cap = got[0].reduce((a, p) => a + VAL[p.k], 0), left = colorOf[0] >= 0 ? piecesLeft(colorOf[0]) : 16;
+  const total = cap + (winner === 0 ? WIN_PTS + left * LEFT_PTS : winner === -1 ? DRAW_PTS : 0);
+  $('score').textContent = total; postScore(GAME, total);
+  const rec = total > best; if (rec) { best = total; store.set('banqi.best', best); $('best').textContent = best; }
+  if (winner === 0) chime([523, 659, 784, 1047]);
+  setTimeout(() => gameOver(winner === 0 ? (rec ? '新紀錄 🎉 你贏了！' : '你贏了！') : winner === -1 ? '和局！' : '電腦贏了…',
+    `<p>吃了 <b>${got[0].length}</b> 顆（${cap} 分）${winner === 0 ? `、剩 <b>${left}</b> 顆棋` : ''}，得到 <b class="rec">${total}</b> 分。</p>` +
+    statsGrid([[got[0].length, '你吃幾顆'], [got[1].length, '被吃幾顆'], [moves, '總手數'], [best, '最高紀錄']]), '再下一盤'), 900);
+}
+$('ov-btn').addEventListener('click', start);
+addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && state !== 'play' && !ov.hidden) { e.preventDefault(); start(); } });
+function loop() { draw(); requestAnimationFrame(loop); }
+addEventListener('resize', layout); new ResizeObserver(layout).observe(stage);
+newBoard(); layout(); paintSide(); requestAnimationFrame(loop);
+
+
+})();
+</script>
+</body>
+</html>
