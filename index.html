@@ -1227,6 +1227,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape' && !allDialog.hidden) 
 
 /* ---------- 最新消息：版本列表＋內容，有沒看過的新版本時按鈕亮紅點 ---------- */
 const TAG = { new: '新增', fix: '修正', tune: '調整' };
+const forLobby = v => ({ ...v, items: v.items.filter(it => it.scope !== 'pet') });   // scope:'pet' 的小更新只放寵物頁的更新紀錄
 const newsDialog = $('news-dialog');
 let news = null;
 function showVersion(v) {
@@ -1252,7 +1253,7 @@ function showVersion(v) {
 async function openNews() {
   newsDialog.hidden = false;
   try {
-    news = news || await getNews(20);
+    news = news || (await getNews(20)).map(forLobby).filter(v => v.items.length);
     if (!news.length) { $('news-body').innerHTML = '<p>目前沒有消息。</p>'; return; }
     const vers = $('news-vers'); vers.innerHTML = '';
     for (const v of news) {
@@ -1269,7 +1270,7 @@ $('news-close').addEventListener('click', closeNews);
 $('news-ok').addEventListener('click', closeNews);
 newsDialog.addEventListener('click', e => { if (e.target === newsDialog || e.target.closest('a')) closeNews(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !newsDialog.hidden) closeNews(); });
-getNews(1).then(([v]) => { if (v && v.version !== local.get('arcade.news.seen')) $('news-dot').hidden = false; }).catch(() => {});
+getNews(5).then(list => { const v = list.map(forLobby).find(v => v.items.length); if (v && v.version !== local.get('arcade.news.seen')) $('news-dot').hidden = false; }).catch(() => {});
 
 /* ---------- 排行榜頁：每個榜都有自己的網址，可以直接分享 ----------
    #rank/<遊戲id>       該款本週排行（預設）
@@ -1760,7 +1761,13 @@ addEventListener('hashchange', renderPet);
 addEventListener('storage', e => { if (e.key === PET_KEY) renderPet(); });
 addEventListener('message', async e => {
   const d = e.data;
-  if (e.origin !== location.origin || !d || (d.type !== 'arcade:pet:load' && d.type !== 'arcade:pet:save')) return;
+  if (e.origin !== location.origin || !d || (d.type !== 'arcade:pet:load' && d.type !== 'arcade:pet:save' && d.type !== 'arcade:pet:news')) return;
+  if (d.type === 'arcade:pet:news') {                               // 寵物頁的更新紀錄：最新消息裡 group 是寵物的那幾則
+    let list = [];
+    try { list = (await getNews(30)).flatMap(v => v.items.filter(it => /寵物/.test(it.group || '')).map(it => ({ ...it, version: v.version, date: v.date }))); } catch (err) { console.warn('寵物：消息讀取失敗', err); }
+    try { e.source?.postMessage({ type: 'arcade:pet:news:ok', id: d.id, list }, '*'); } catch (err) {}
+    return;
+  }
   let uid = null;
   try { uid = await authUid(); } catch (err) { console.warn('寵物：登入失敗', err); }
   if (d.type === 'arcade:pet:load') {

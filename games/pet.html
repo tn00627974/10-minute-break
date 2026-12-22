@@ -36,7 +36,7 @@ body{margin:0;background:repeating-linear-gradient(90deg,transparent 0 118px,rgb
 .egg{--s1:#ff7aa8;--s2:#e04f82;position:relative;width:min(100%,420px);padding:clamp(40px,13%,60px) 9% clamp(36px,11%,52px);background:radial-gradient(circle at 28% 18%,rgba(255,255,255,.45) 0 9%,transparent 24%),radial-gradient(rgba(255,255,255,.4) 1.6px,transparent 2.2px) 0 0/22px 22px,linear-gradient(160deg,var(--s1),var(--s2));border-radius:50% 50% 46% 46%/56% 56% 44% 44%;box-shadow:inset -14px -18px 0 rgba(0,0,0,.12),inset 10px 10px 0 rgba(255,255,255,.22),0 16px 0 rgba(0,0,0,.2);transition:background .4s}
 .ring{position:absolute;top:-24px;left:50%;width:36px;height:36px;margin-left:-18px;border:6px solid #e2e2e2;border-radius:50%;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .bezel{background:#fbf6f1;border-radius:24px;padding:6px 10px;box-shadow:inset 0 3px 0 rgba(0,0,0,.12)}
-.icons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.icons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
 .ic{appearance:none;border:0;background:none;padding:3px 0;min-height:48px;border-radius:12px;display:grid;justify-items:center;align-content:center;gap:1px;cursor:pointer;color:#7a5f55;font:13px/1.1 "Huninn",sans-serif}
 .ic canvas{width:24px;height:24px;image-rendering:pixelated;opacity:.35}
 .ic.sel{background:#ffe3c2;color:#3a2a22}.ic.sel canvas{opacity:1}
@@ -74,6 +74,7 @@ body{margin:0;background:repeating-linear-gradient(90deg,transparent 0 118px,rgb
 .name{display:flex;gap:10px;align-items:center;margin-bottom:8px}
 .name input{font:inherit;font-size:16px;flex:1;padding:8px 12px;border:2px solid var(--soft);border-radius:10px;background:var(--paper);color:inherit;min-height:44px}
 .row{display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:34px}
+.row b{text-align:right}
 .hearts{letter-spacing:3px;color:var(--pink);font-size:20px;white-space:nowrap}
 .bar{flex:1;max-width:190px;height:12px;border-radius:6px;background:light-dark(#f1e3d3,#3a2e24);overflow:hidden;margin-left:auto}.bar i{display:block;height:100%;background:var(--pink);transition:width .4s}
 .log{list-style:none;margin:14px 0 0;padding:0}.log li{min-height:34px;display:flex;align-items:center}.log li:first-child{font-weight:700}.log li:not(:first-child){opacity:.65}
@@ -84,9 +85,18 @@ body{margin:0;background:repeating-linear-gradient(90deg,transparent 0 118px,rgb
 .opt.on{border-color:var(--accent);background:light-dark(#e7f7f5,#183330)}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
 .chip{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--soft);background:var(--paper);color:inherit;cursor:pointer}
+#adopt:disabled{opacity:.55;cursor:default}
 .chip.on,.chip.go{background:var(--accent);border-color:var(--accent);color:#fff}
 .small{font-size:14px;opacity:.75;margin:14px 0 0}
 [hidden]{display:none!important}
+.pnews{margin:14px 0 0;border-top:1px dashed var(--line,#d8c8b4);padding-top:10px}
+.pnews summary{cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;gap:6px}
+.pnews summary::-webkit-details-marker{display:none}
+.pnews summary::after{content:"▸";margin-left:auto;opacity:.6}.pnews[open] summary::after{content:"▾"}
+.pnews .dot{width:9px;height:9px;border-radius:50%;background:#e5484d}
+.pnews ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.pnews li b{display:inline-block;min-width:60px;opacity:.7;font-weight:500}
+.pnews .ntag{display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;background:#ffe3c2;color:#7a3f10;font-size:12px}
 </style>
 <section class="card" aria-live="polite">
   <h2 id="title"></h2>
@@ -102,12 +112,18 @@ body{margin:0;background:repeating-linear-gradient(90deg,transparent 0 118px,rgb
     <div class="row"><span>心情</span><span class="hearts" id="hm"></span></div>
     <div class="row"><span>好感</span><span class="bar"><i id="ab"></i></span><b id="af"></b></div>
     <div class="row"><span>照顧失誤</span><b id="mis"></b></div>
+    <div class="row"><span>心願</span><b id="wishv"></b></div>
+    <div class="row"><span>外出</span><b id="outv"></b></div>
+    <div class="row"><span>禮物盒</span><b id="giftv"></b></div>
     <div class="row"><span>電子寵物時間</span><b id="clk"></b></div>
   </div>
   <ul class="log" id="log"></ul>
+  <button class="chip go" id="giftbtn" type="button" hidden>🎁 打開禮物</button>
   <button class="chip go" id="again" type="button" hidden>孵新的蛋</button>
+  <button class="chip" id="adopt" type="button" hidden>送養，重新選一隻</button>
   <div class="tools" id="devtools" hidden><span>測試快轉</span><button class="chip" data-sp="1">×1</button><button class="chip" data-sp="60">×60</button><button class="chip" data-sp="600">×600</button><button class="chip" id="reset"></button></div>
-  <p class="small">每個人養一隻，選好就不能換。23:00–07:00 牠會睡覺，記得關燈；關掉網頁時間照樣在走，太久沒照顧牠會離家出走。</p>
+  <details class="pnews" id="pnews" hidden><summary>📢 寵物更新紀錄<i class="dot" id="pnews-dot" hidden></i></summary><ul id="pnews-list"></ul></details>
+  <p class="small">每個人養一隻；想換的話一天可以送養一次、重新選。完成牠頭上的心願好感加最多；上班前可以讓牠出門打工，回來會帶禮物。23:00–07:00 牠會睡覺，記得關燈；關掉網頁時間照樣在走，太久沒照顧牠會離家出走。</p>
 </section>
 </main>
 
@@ -121,8 +137,9 @@ const OUT=hexInt('#3a2a2e'),WHITE=0xffffff,DARK=hexInt('#2a1f22'),PINK=hexInt('#
 const WALL=hexInt('#fbe8c8'),WAIN=hexInt('#f0cf9e'),RAIL=hexInt('#c99b63'),FLOOR=hexInt('#d9a066'),FL2=hexInt('#c48749'),FL3=hexInt('#bd8046'),SHADOW=hexInt('#b47a40');
 const FRAME=hexInt('#9a6640'),SKY=hexInt('#9fdcff'),NSKY=hexInt('#23305f'),MOON=hexInt('#fff2a6'),STAR=hexInt('#fff8d8'),BOARD=hexInt('#2f6153'),CHALK=hexInt('#e9f2ea');
 const BLACK=hexInt('#2b2b2b'),TAN=hexInt('#d9b48a'),PINK2=hexInt('#ff8fb0');
+const CARD=hexInt('#d9a35f'),CARD2=hexInt('#b98346'),POT=hexInt('#c8643c'),POT2=hexInt('#a84e2c'),LEAF=hexInt('#5fb85a'),LEAF2=hexInt('#3f8f3d'),LEAF3=hexInt('#8ad883'),BAG2=hexInt('#b8323a'),BAG3=hexInt('#ff7a80');
 const BR=hexInt('#8b5a2b'),BR2=hexInt('#6b4220'),BR3=hexInt('#b07a45'),STINK=hexInt('#9bb07a'),WATER=hexInt('#7cc7ff');
-const PAL={k:OUT,w:WHITE,p:hexInt('#ff5d8f'),h:hexInt('#ffc2d4'),g:hexInt('#2f6b3a'),y:hexInt('#ffd45c'),c:hexInt('#8b4a1d'),l:hexInt('#bfe6ff'),b:hexInt('#5fb8ff'),z:hexInt('#e8f4ff'),G:hexInt('#36c26b'),R:hexInt('#ff4d5e'),v:hexInt('#9b6ad6'),e:hexInt('#f7f1e6')};
+const PAL={s:hexInt('#9aa0a6'),t:hexInt('#c9cdd2'),k:OUT,w:WHITE,p:hexInt('#ff5d8f'),h:hexInt('#ffc2d4'),g:hexInt('#2f6b3a'),y:hexInt('#ffd45c'),c:hexInt('#8b4a1d'),l:hexInt('#bfe6ff'),b:hexInt('#5fb8ff'),z:hexInt('#e8f4ff'),G:hexInt('#36c26b'),R:hexInt('#ff4d5e'),v:hexInt('#9b6ad6'),e:hexInt('#f7f1e6')};
 
 // ===== 寵物種類 =====
 // c = [主色, 陰影, 亮色]；egg = [蛋殼, 蛋陰影, 斑點]；shell = 機身漸層
@@ -179,22 +196,28 @@ const RATE={baby:{h:45,m:45,p:60},child:{h:180,m:180,p:240},adult:{h:210,m:200,p
 const HATCH=3,CHILD_AT=63,ADULT_AT=1503;        // 年齡（分鐘）：蛋 3 分 → 寶寶 1 小時 → 小時候 1 天 → 長大
 const CALL_LIMIT=30,LEAVE=1440,DIRTY_SICK=480;  // 呼叫 30 分沒理算失誤；挨餓或生病 24 小時離家出走；大便放 8 小時（醒著）生病
 const SLEEP=[23,7];                             // 23:00 睡、07:00 起床
+// 心願：醒著每 4 小時冒一個、放 5 小時沒完成就消失（一天約 3 個）；完成好感 +8、心情 +1
+const WISH_EVERY=240,WISH_LAST=300,WISH_AFF=8;
+const WISH={rice:'想吃飯糰',pudding:'想吃布丁',pet:'想被摸摸',catch:'想玩接飯糰',hide:'想玩捉迷藏'};
+// 打工：出門 4 或 8 小時，不會餓、不會大便、不算失誤；回來帶一份禮物（8 小時比較容易帶回稀有禮物）
+const GIFTS=['彈珠','橡皮擦','貼紙','糖果','鉛筆','紙飛機','小石頭','樹葉','扭蛋','明信片'],RARE=['幸運草','金色貝殼'];
 
 // ===== 存檔：本機 localStorage 當快取；在大廳裡另外請大廳存到雲端 pets/{uid}（每個 uid 一隻）=====
 const K='arcade.tama';
 const inLobby=(()=>{try{return parent!==window}catch(e){return false}})();
 const DEV=(()=>{const re=/[?&]dev\b/;try{return re.test(location.search)||re.test(parent.location.search)}catch(e){return re.test(location.search)}})(); // 網址加 ?dev 才出現快轉
-const fresh=()=>({v:2,uid:null,ts:0,sp:'chick',t:Date.now(),clock:Date.now(),acc:0,speed:1,stage:'pick',form:'',name:'',age:0,hunger:4,mood:4,aff:20,poop:0,sick:false,light:true,mistakes:0,hT:0,mT:0,pT:0,dirty:0,zero:0,sickMin:0,callMin:0,snacks:[],petAt:-99,log:['選一隻你想養的寵物吧']});
+const fresh=()=>({v:2,uid:null,ts:0,adoptDay:'',wish:null,wishT:150,lastWish:'',wishes:0,out:null,giftNew:null,gifts:[],sp:'chick',t:Date.now(),clock:Date.now(),acc:0,speed:1,stage:'pick',form:'',name:'',age:0,hunger:4,mood:4,aff:20,poop:0,sick:false,light:true,mistakes:0,hT:0,mT:0,pT:0,dirty:0,zero:0,sickMin:0,callMin:0,snacks:[],petAt:-99,log:['選一隻你想養的寵物吧']});
 let S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(S&&S.v===1){S.v=2;S.sp='chick'}
 if(!S||S.v!==2)S=fresh();
+S={...fresh(),...S};                                               // 舊存檔補上新欄位（心願、打工、禮物）
 if(!DEV)S.speed=1;
 const localTs=S.ts||0;
 const say=m=>{S.log=[m,...S.log].slice(0,5)};
 const night=()=>{const h=new Date(S.clock).getHours();return h>=SLEEP[0]||h<SLEEP[1]};
 const alive=()=>S.stage!=='egg'&&S.stage!=='gone'&&S.stage!=='pick';
-const needCare=()=>alive()&&(!S.hunger||!S.mood||S.sick||(night()&&S.light));
+const needCare=()=>alive()&&!S.out&&(!S.hunger||!S.mood||S.sick||(night()&&S.light));
 const stageName=()=>{const sp=SPEC[S.sp];return{pick:'選一隻寵物',egg:sp.name+'的蛋',baby:'寶寶'+sp.short,child:'小'+sp.short,adult:(FORM[S.form]||['',''])[0]+sp.short,gone:'離家出走了'}[S.stage]};
 // 本機每次都存；雲端只在大事件（cloud=true）、切走或關掉、開著每 10 分鐘時存，省 Firestore 寫入額度
 let lastCloud=0,synced=false;                                      // synced：跟雲端比對完才開始往上存，免得舊資料蓋掉新的
@@ -216,14 +239,29 @@ function ask(type){                                                // 跟大廳�
     try{parent.postMessage({type,id},'*')}catch(e){res(null)}
   });
 }
-const stageDesc=()=>({pick:'點下面的寵物看看牠，選好就不能換了。',egg:'溫溫的，好像在動。',baby:'剛出生，很容易肚子餓。',child:'這段時間怎麼照顧，決定牠長大的模樣。',adult:(FORM[S.form]||['',''])[1],gone:'牠留下一封信：「我去找會陪我玩的主人了……」'}[S.stage]);
+const stageDesc=()=>({pick:'點下面的寵物看看牠，選好之後一天只能換一次。',egg:'溫溫的，好像在動。',baby:'剛出生，很容易肚子餓。',child:'這段時間怎麼照顧，決定牠長大的模樣。',adult:(FORM[S.form]||['',''])[1],gone:'牠留下一封信：「我去找會陪我玩的主人了……」'}[S.stage]);
 
 // ===== 時間推進：每一步 = 電子寵物的 1 分鐘 =====
+function newWish(){
+  const ks=Object.keys(WISH).filter(k=>k!==S.lastWish&&!(k==='rice'&&S.hunger>=4));
+  const k=ks[Math.random()*ks.length|0];S.wish={k,until:S.age+WISH_LAST};S.lastWish=k;say('牠好像有心願：'+WISH[k]);
+}
+function wishDone(k){                                                // 做了心願裡的事 → 好感 +8、心情 +1、放煙火
+  if(!S.wish||S.wish.k!==k)return false;
+  S.wish=null;S.wishes++;S.aff=Math.min(100,S.aff+WISH_AFF);S.mood=Math.min(4,S.mood+1);
+  say('心願達成！好感 +'+WISH_AFF+'、心情 +1');beep(2);start('wish');return true;
+}
+function rollGift(h){const rare=Math.random()<(h===8?.25:.08),list=rare?RARE:GIFTS;return{name:list[Math.random()*list.length|0],rare,aff:h===8?8:4}}
+const backTime=()=>{if(!S.out)return'';const d=new Date(S.clock+(S.out.until-S.age)*60000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function step(){
   S.clock+=60000;
   if(S.stage==='gone'||S.stage==='pick')return;
   S.age++;
   if(S.stage==='egg'){if(S.age>=HATCH){S.stage='baby';say('蛋殼裂開了！寶寶'+SPEC[S.sp].short+'出生了');beep(3);save(true)}return}
+  if(S.out){                                                         // 打工中：什麼都不會掉，時間到就帶禮物回來
+    if(S.age>=S.out.until){S.giftNew=rollGift(S.out.hrs);S.out=null;S.hunger=Math.max(1,S.hunger-1);S.callMin=0;say('牠打工回來了！帶了禮物，快打開看看');beep(2);save(true)}
+    return;
+  }
   const sleep=night(),r=RATE[S.stage],f=sleep?.25:1;
   if(sleep)S.slept=true;else if(S.slept){S.slept=false;S.light=true}   // 睡醒那一刻自動開燈（睡前先關燈不會被打開）
   S.hT+=f;if(S.hT>=r.h){S.hT=0;if(S.hunger>0&&!--S.hunger)say('肚子好餓……')}
@@ -231,6 +269,8 @@ function step(){
   if(!sleep&&++S.pT>=r.p){S.pT=0;if(S.poop<4){S.poop++;say('牠大便了，臭臭的')}}
   S.dirty=S.poop?S.dirty+(sleep?0:1):0;                              // 睡覺時大便不會讓牠生病
   if(S.dirty>=DIRTY_SICK&&!S.sick){S.sick=true;S.dirty=0;say('太髒了，牠生病了！快打針')}
+  if(!sleep&&++S.wishT>=WISH_EVERY&&!S.wish){S.wishT=0;newWish()}
+  if(S.wish&&S.age>=S.wish.until){S.wish=null;say('心願沒有實現，牠有點失落')}
   S.zero=S.hunger?0:S.zero+1;
   S.sickMin=S.sick?S.sickMin+1:0;
   if(S.zero>=LEAVE||S.sickMin>=LEAVE){S.stage='gone';say('牠留下一封信，離家出走了……');save(true);return}
@@ -299,8 +339,35 @@ x:["R.....R",".R...R.","..R.R..","...R...","..R.R..",".R...R.","R.....R"],
 q:[".kkk.","k...k","....k","...k.","..k..",".....","..k.."],
 arr:["...k","..kk",".kkk","kkkk",".kkk","..kk","...k"],
 syringe:["...kkkkkk.","kkkwbbbbkk","...kkkkkk."],
+mrice:["..k..",".kwk.","kwwwk","kgggk",".kkk."],
+mpud:[".kkk.","kccck","kyyyk","kyyyk","kkkkk"],
+mrock:[".kkk.","ksstk","kssst",".kkk."],
+mheart:[".p.p.","ppppp","ppppp",".ppp.","..p.."],
+mball:[".kkk.","kRwRk","kwwwk","kRwRk",".kkk."],
+mq:[".kkk.","k...k","..kk.",".....","..k.."],
+gift:["..y.y..","kkkykkk","kRRyRRk","kkkykkk","kRRyRRk","kRRyRRk","kkkkkkk"],
+star:[".y.","yyy",".y."],
 letter:["kkkkkkkkkkkk","kkeeeeeeeekk","kekeeeeeekek","keekeeeekeek","keeekeekeeek","keeeeppeeeek","keeeeeeeeeek","kkkkkkkkkkkk"]
 };
+
+const WICON={rice:'mrice',pudding:'mpud',pet:'mheart',catch:'mball',hide:'mq'};
+const DIG=['###/#.#/#.#/#.#/###','.#./##./.#./.#./###','###/..#/###/#../###','###/..#/###/..#/###','#.#/#.#/###/..#/..#','###/#../###/..#/###','###/#../###/#.#/###','###/..#/..#/.#./.#.','###/#.#/###/#.#/###','###/#.#/###/..#/###'].map(d=>d.split('/'));
+function num(n,x,y,c,sc=1){String(n).split('').forEach((d,i)=>DIG[d].forEach((r,j)=>{for(let k=0;k<3;k++)if(r[k]==='#')for(let a=0;a<sc;a++)for(let b=0;b<sc;b++)put(x+(i*4+k)*sc+a,y+j*sc+b,c)}))}
+const numW=(n,sc=1)=>(String(n).length*4-1)*sc;
+function wishBubble(x,y,icon){                                       // 白色想法泡泡＋圖示
+  y=Math.max(0,y);
+  for(let i=0;i<9;i++)for(let j=0;j<8;j++){const ei=i===0||i===8,ej=j===0||j===7;if(ei&&ej)continue;put(x+i,y+j,ei||ej?OUT:WHITE)}
+  put(x+1,y+8,OUT);put(x,y+9,OUT);cs(SPR[icon],x+2,y+1);
+}
+const rr=(x,y,w,h,c)=>{for(let i=0;i<w;i++)for(let j=0;j<h;j++)lp(Math.round(x)+i,Math.round(y)+j,c)};
+const SPOTS=['box','plant','bag'],SPOT_X=[12,32,52];
+function drawSpot(kind,x,lift=0){                                    // 捉迷藏的躲藏點：紙箱、盆栽、書包
+  FL=false;FX=x;const b=GROUND+1-lift;
+  if(kind==='box'){rr(x-7,b-12,14,12,CARD);rr(x-1,b-12,2,12,CARD2);tri(x-7,b-12,x-1,b-12,x-6,b-15,CARD2);tri(x+7,b-12,x+1,b-12,x+6,b-15,CARD2)}
+  else if(kind==='plant'){ell(x-3.5,b-10.5,3.6,3.2,LEAF,[LEAF2,LEAF3]);ell(x+3.5,b-10.5,3.6,3.2,LEAF,[LEAF2,LEAF3]);ell(x,b-14,4.2,4.6,LEAF,[LEAF2,LEAF3]);rr(x-4,b-6,8,6,POT);rr(x-5,b-7,10,2,POT2)}
+  else{ell(x,b-6.5,6.5,6.5,RED,[BAG2,BAG3]);rr(x-6,b-13,12,5,BAG2);rr(x-1,b-9,2,2,GOLD)}
+  flush();
+}
 
 // ===== 背景：教室一角 =====
 function room(){
@@ -393,7 +460,7 @@ function poops(ts,wipe=W){
     const f=(ts/300|0)%2;put(x-2+f,y-9,STINK);put(x-1-f,y-10,STINK);put(x+1+f,y-9,STINK);put(x+2-f,y-10,STINK)}
 }
 function homeFace(ts){if(S.sick)return['sick','frown'];if(!S.hunger||!S.mood)return['sad','frown'];if(ts%3400<170)return['closed',''];return['open','']}
-function bubbles(p){const bx=Math.round(p.x+p.Rx-1),bY=Math.max(1,Math.round(p.by-p.Ry-12));if(S.sick)cs(SPR.germ,bx,bY);else if(needCare())cs(SPR.bang,bx,bY)}
+function bubbles(p){const bx=Math.round(p.x+p.Rx-1),bY=Math.max(1,Math.round(p.by-p.Ry-12));if(S.sick)cs(SPR.germ,bx,bY);else if(needCare())cs(SPR.bang,bx,bY);else if(S.wish)wishBubble(Math.min(W-10,bx),bY-1,WICON[S.wish.k])}
 function scene(ts){
   room();
   const e=anim?ts-anim.t0:0,breathe=(ts/600|0)%2?.06:0,k=S.sp,st=S.stage,fm=S.form;
@@ -411,8 +478,52 @@ function scene(ts){
     else if(anim.k==='no'){drawPet(k,st,fm,32+((e/110|0)%2?1.5:-1.5),{face:'closed',mouth:'frown'})}
     else if(anim.k==='clean'){const wx=Math.round(W-e/1300*W);poops(ts,wx);drawPet(k,st,fm,walk.x,{flip:walk.dir>0,face:'open'});for(let y=24;y<H;y++){put(wx+((y+(ts/80|0))%3?0:1),y,WATER);put(wx+1,y,(y%4)?WATER:WHITE)}}
     else if(anim.k==='shot'){poops(ts);drawPet(k,st,fm,24,{flip:true,face:'closed',mouth:'frown'});cs(SPR.syringe,Math.round(56-e/1200*20),28)}
+    else if(anim.k==='wish'||anim.k==='gift'){
+      poops(ts);drawPet(k,st,fm,26,{face:'happy',mouth:'open',hop:Math.round(Math.abs(Math.sin(e/150))*3)});
+      if(anim.k==='gift'){const lid=Math.min(6,e/120|0);cs(SPR.gift,40,34);for(let i=0;i<7;i++)put(40+i,33-lid,RED)}
+      for(let i=0;i<6;i++){const a=i*1.05+e/400,r=8+e/90;cs(SPR.star,Math.round((anim.k==='gift'?43:26)+Math.cos(a)*r),Math.round(24+Math.sin(a)*r*.6))}
+    }
     else if(anim.k==='pet'){poops(ts);drawPet(k,st,fm,30,{face:'happy',mouth:'open',hop:Math.round(Math.abs(Math.sin(e/160))*3)});cs(SPR.heart,40,Math.round(22-e/70));cs(SPR.heart,18,Math.round(26-e/90))}
     return paint(!S.light);
+  }
+  if(mode==='playmenu'){
+    poops(ts);drawPet(k,st,fm,14,{face:'happy',squash:breathe});
+    cs(SPR.onigiri,32,30);put(36,27,OUT);put(35,26,OUT);put(37,26,OUT);           // 接飯糰：飯糰上面有往下的箭頭
+    wishBubble(48,28,'mq');                                                         // 捉迷藏：問號
+    const bx=pick2?46:30;for(let i=0;i<13;i++){put(bx+i,24,GOLD);put(bx+i,39,GOLD)}for(let j=24;j<=39;j++){put(bx,j,GOLD);put(bx+12,j,GOLD)}
+    return paint(false);
+  }
+  if(mode==='outmenu'){
+    poops(ts);drawPet(k,st,fm,14,{face:'open',squash:breathe});
+    [4,8].forEach((h,i)=>{const x=31+i*16;num(h,x+3,24,OUT,2);                       // 4 / 8（小時）
+      if(i===pickOut){for(let a=0;a<14;a++){put(x-1+a,21,GOLD);put(x-1+a,36,GOLD)}for(let b=21;b<=36;b++){put(x-1,b,GOLD);put(x+12,b,GOLD)}}});
+    return paint(false);
+  }
+  if(S.out&&mode==='home'){                                                         // 打工中：房間空空的，只剩往門口的腳印
+    poops(ts);
+    for(let i=0;i<6;i++){const x=34+i*5,y=40-(i%2)*2;put(x,y,FL3);put(x+1,y,FL3);put(x,y-1,FL3);put(x+1,y-1,FL3)}
+    return paint(!S.light);
+  }
+  if(mode==='catch'){
+    const left=Math.max(0,1-(ts-G.t0)/CATCH_MS);for(let x=0;x<Math.round(W*left);x++)put(x,0,GOLD);
+    G.items.forEach(it=>cs(SPR[it.k],Math.round(it.x-2),Math.round(it.y)));
+    const stun=ts<G.stun,p=drawPet(k,st,fm,G.px,{flip:G.tx>G.px,face:G.phase==='end'?'happy':stun?'sick':'open',mouth:G.phase==='end'?'open':'',hop:G.phase==='end'?Math.round(Math.abs(Math.sin(ts/160))*3):0});
+    if(G.phase==='end')num(G.score,32-numW(G.score,2)/2,6,OUT,2);else num(G.score,W-2-numW(G.score),3,OUT);
+    return paint(false);
+  }
+  if(mode==='hide'){
+    for(let i=0;i<3;i++){const c=i<G.round?(G.res[i]?PAL.G:PAL.R):FRAME;for(let a=0;a<3;a++)for(let b=0;b<3;b++)put(26+i*5+a,b,c)}
+    const e2=ts-G.t0;
+    if(G.phase==='hiding'){const x=32+(SPOT_X[G.spot]-32)*Math.min(1,e2/900);drawPet(k,st,fm,x,{flip:SPOT_X[G.spot]>32,face:'happy',hop:(ts/200|0)%2});}
+    if(G.phase==='res'){drawPet(k,st,fm,SPOT_X[G.spot],{face:'happy',mouth:'open',hop:Math.round(Math.abs(Math.sin(e2/150))*2)})}
+    if(G.phase==='end'){drawPet(k,st,fm,32,{face:'happy',mouth:G.found>=2?'open':'',hop:G.found>=2?Math.round(Math.abs(Math.sin(ts/160))*3):0});for(let i=0;i<G.found;i++)cs(SPR.heart,22+i*8,8);return paint(false)}
+    SPOTS.forEach((kd,i)=>{
+      if(G.phase==='res'&&i===G.spot)return;                                       // 找到了：躲藏點移開，換牠跳出來
+      const wig=G.phase==='guess'&&i===G.spot&&ts%1700<200?((ts/60|0)%2?1:-1):0;   // 牠躲的地方偶爾會動一下
+      drawSpot(kd,SPOT_X[i]+wig,G.phase==='res'&&i===G.pick?5:0);
+    });
+    if(G.phase==='res')cs(G.win?SPR.o:SPR.x,29,6);
+    return paint(false);
   }
   if(mode==='feed'){
     poops(ts);drawPet(k,st,fm,16,{face:'open',squash:breathe});
@@ -427,13 +538,6 @@ function scene(ts){
     put(30,41,page?FRAME:OUT);put(33,41,page?OUT:FRAME);
     return paint(false);
   }
-  if(mode==='play'){
-    for(let i=0;i<5;i++){const c=i<G.round?(G.res[i]?PAL.G:PAL.R):FRAME;for(let a=0;a<3;a++)for(let b=0;b<3;b++)put(21+i*5+a,b,c)}
-    if(G.phase==='wait'){const p=drawPet(k,st,fm,32,{face:'open',squash:breathe});cs(SPR.q,Math.round(p.x+p.Rx+1),Math.round(p.by-p.Ry-6))}
-    else if(G.phase==='res'){drawPet(k,st,fm,G.dir?44:20,{flip:G.dir===1,face:G.win?'happy':'closed',mouth:G.win?'open':'frown'});cs(G.win?SPR.o:SPR.x,29,24)}
-    else{drawPet(k,st,fm,32,{face:G.wins>=3?'happy':'open',mouth:G.wins>=3?'open':'',hop:G.wins>=3?Math.round(Math.abs(Math.sin(ts/160))*3):0});for(let i=0;i<G.wins;i++)cs(SPR.heart,14+i*8,8)}
-    return paint(false);
-  }
   // 平常畫面
   poops(ts);
   if(night()){const p=drawPet(k,st,fm,26,{face:'closed',squash:(ts/900|0)%2?.1:.04});cs(SPR.zzz,Math.round(p.x+p.Rx+2),Math.round(p.by-p.Ry-6)-((ts/600|0)%2),{glow:true});return paint(!S.light)}
@@ -446,7 +550,8 @@ function scene(ts){
 }
 
 // ===== 操作 =====
-let mode='home',sel=0,pick=0,page=0,anim=null,G=null,pi=Math.max(0,SPK.indexOf(S.sp));
+let mode='home',sel=0,pick=0,pick2=0,pickOut=0,page=0,anim=null,G=null,pi=Math.max(0,SPK.indexOf(S.sp));
+const CATCH_MS=20000;                                               // 接飯糰一局 20 秒
 function choose(){S.sp=SPK[pi];S.stage='egg';S.age=0;say('就決定是'+SPEC[S.sp].name+'了！等蛋孵化吧');save(true)}
 function act(i){
   if(anim)return;
@@ -457,49 +562,89 @@ function act(i){
   if(k==='stat'){mode='stat';page=0;return}
   if(k==='light'){S.light=!S.light;say(S.light?'開燈了':'關燈了，晚安');return save()}
   if(S.stage==='egg'){say('還是一顆蛋，再等一下');return}
+  if(S.out){say('牠出門打工了，大約 '+backTime()+' 回來');return}
   if(night()){say('牠在睡覺，噓——');return}
   if(k==='food'){mode='feed';pick=0}
-  else if(k==='play'){mode='play';G={round:0,wins:0,res:[],phase:'wait',t0:0}}
+  else if(k==='play'){mode='playmenu';pick2=0}
+  else if(k==='out'){
+    if(S.stage==='baby')say('寶寶還太小，長大一點才能出門');
+    else if(S.sick)say('牠生病了，先打針再出門');
+    else if(!S.hunger)say('肚子餓扁了，先吃點東西再出門');
+    else{mode='outmenu';pickOut=0}
+  }
   else if(k==='shot'){if(S.sick)start('shot');else say('牠沒有生病喔')}
   else if(k==='clean'){if(S.poop)start('clean');else say('很乾淨，不用清')}
   else if(k==='pet')start('pet');
 }
 const start=(k,extra={})=>{anim={k,t0:performance.now(),...extra}};
-const DUR={eat:1800,no:1000,clean:1300,shot:1200,pet:1400};
+const DUR={eat:1800,no:1000,clean:1300,shot:1200,pet:1400,wish:1600,gift:1800};
 function finish(a){
   if(a.k==='eat'){
-    if(!a.food){S.hunger++;S.aff=Math.min(100,S.aff+1);say('吃了飯糰，飽足 +1')}
+    if(!a.food){S.hunger++;S.aff=Math.min(100,S.aff+1);say('吃了飯糰，飽足 +1');wishDone('rice')}
     else{S.mood=Math.min(4,S.mood+1);S.snacks=[...S.snacks,S.age].filter(t=>S.age-t<60);
-      if(S.snacks.length>=3&&!S.sick&&Math.random()<.3){S.sick=true;say('布丁吃太多，肚子痛生病了')}else say('布丁好好吃！心情 +1')}
+      if(S.snacks.length>=3&&!S.sick&&Math.random()<.3){S.sick=true;say('布丁吃太多，肚子痛生病了')}else{say('布丁好好吃！心情 +1');wishDone('pudding')}}
   }
   else if(a.k==='no')say('吃不下了，肚子好撐');
   else if(a.k==='clean'){S.poop=0;S.dirty=0;S.aff=Math.min(100,S.aff+1);say('清乾淨了！')}
   else if(a.k==='shot'){S.sick=false;S.sickMin=0;S.aff=Math.min(100,S.aff+1);say('打完針，好多了')}
-  else if(a.k==='pet'){if(S.age-S.petAt>=10){S.aff=Math.min(100,S.aff+2);S.petAt=S.age;say('牠蹭了蹭你的手，好感 +2')}else say('牠蹭了蹭你的手')}
+  else if(a.k==='pet'){if(S.age-S.petAt>=10){S.aff=Math.min(100,S.aff+2);S.petAt=S.age;say('牠蹭了蹭你的手，好感 +2')}else say('牠蹭了蹭你的手');wishDone('pet')}
+  else if(a.k==='gift'){const gf=S.giftNew;if(gf){S.giftNew=null;S.aff=Math.min(100,S.aff+gf.aff);S.mood=Math.min(4,S.mood+1);
+    const isNew=!S.gifts.includes(gf.name);if(isNew)S.gifts.push(gf.name);
+    say('打開禮物：'+gf.name+(gf.rare?'（稀有！）':'')+(isNew?'，收進禮物盒':'')+'，好感 +'+gf.aff);save(true)}}
   save();
 }
-function guess(b){
-  const d=Math.random()<.5?0:1;
-  Object.assign(G,{dir:d,win:d===b,phase:'res',t0:performance.now()});
-  G.res.push(G.win);if(G.win)G.wins++;
+// ===== 小遊戲 =====
+function startGame(n){
+  const ts=performance.now();
+  if(n===0){mode='catch';G={t0:ts,last:ts,next:ts+500,px:32,tx:32,hold:0,items:[],score:0,stun:0,phase:'play'}}
+  else{mode='hide';G={round:0,found:0,res:[],phase:'hiding',t0:ts,spot:Math.random()*3|0,pick:-1,win:false}}
 }
-function playTick(ts){
-  if(G.phase==='res'&&ts-G.t0>1100){
-    if(++G.round<5){G.phase='wait';return}
-    G.phase='end';G.t0=ts;
-    if(G.wins>=3){S.mood=Math.min(4,S.mood+1);S.aff=Math.min(100,S.aff+3);say('贏了 '+G.wins+' 局，牠超開心！心情 +1')}
-    else{S.aff=Math.min(100,S.aff+1);say('只贏 '+G.wins+' 局，再陪牠玩一次吧')}
-    save();ui();
-  }else if(G.phase==='end'&&ts-G.t0>1600){mode='home';ui()}
+function endGame(score,good,great,name){                            // 共用結算：表現越好，心情和好感加越多
+  if(score>=great){S.mood=Math.min(4,S.mood+1);S.aff=Math.min(100,S.aff+5);say(name+'玩得超開心！心情 +1、好感 +5')}
+  else if(score>=good){S.mood=Math.min(4,S.mood+1);S.aff=Math.min(100,S.aff+3);say(name+'玩得很開心，心情 +1、好感 +3')}
+  else{S.aff=Math.min(100,S.aff+1);say(name+'結束了，再陪牠玩一次吧')}
+  wishDone(mode);save();ui();
 }
+function gameTick(ts){
+  if(mode==='catch'){
+    const dt=Math.min(200,ts-G.last);G.last=ts;const el=ts-G.t0;
+    if(G.phase==='end'){if(ts-G.t1>1800){mode='home';ui()}return}
+    if(el>=CATCH_MS){G.phase='end';G.t1=ts;G.items=[];endGame(G.score,8,15,'接飯糰（'+G.score+' 分）');return}
+    if(G.hold)G.tx=Math.max(8,Math.min(56,G.tx+G.hold*dt*.05));
+    if(ts>=G.stun){const d=G.tx-G.px;G.px+=Math.sign(d)*Math.min(Math.abs(d),dt*.045)}
+    if(ts>=G.next){const r=Math.random();G.items.push({x:6+Math.random()*52,y:-5,k:r<.2?'mrock':r<.35?'mpud':'mrice'});G.next=ts+700-el/CATCH_MS*250}
+    const sp=(9+el/CATCH_MS*10)*dt/1000,top=GROUND-1.4*SIZE[S.stage]-14.8*SIZE[S.stage];
+    G.items=G.items.filter(it=>{
+      it.y+=sp;
+      if(it.y+5>=top+2&&it.y<=top+6&&Math.abs(it.x-G.px)<7){
+        if(it.k==='mrock'){G.score=Math.max(0,G.score-2);G.stun=ts+700;tone(180,.15)}
+        else{G.score+=it.k==='mpud'?3:1;tone(it.k==='mpud'?1800:1300,.05)}
+        return false;
+      }
+      return it.y<H;
+    });
+  }else if(mode==='hide'){
+    const e=ts-G.t0;
+    if(G.phase==='hiding'&&e>1200){G.phase='guess';G.t0=ts}
+    else if(G.phase==='res'&&e>1300){
+      if(++G.round<3){G.phase='hiding';G.t0=ts;G.spot=Math.random()*3|0;G.pick=-1}
+      else{G.phase='end';G.t0=ts;endGame(G.found,2,3,'捉迷藏（找到 '+G.found+' 次）')}
+    }else if(G.phase==='end'&&e>1800){mode='home';ui()}
+  }
+}
+function hidePick(i){G.pick=i;G.win=i===G.spot;G.res.push(G.win);if(G.win){G.found++;tone(1600,.08)}else tone(300,.12);G.phase='res';G.t0=performance.now()}
+function goOut(h){S.out={until:S.age+h*60,hrs:h};S.wish=null;mode='home';say('牠背起書包出門打工了，大約 '+backTime()+' 回來');save(true)}
 function press(b){
   unlock();blip();
   if(anim)return;
   if(S.stage==='pick'){if(b===0)pi=(pi+1)%SPK.length;else if(b===1)choose()}
-  else if(mode==='home'){if(b===0)sel=(sel+1)%7;else if(b===1)act(sel)}
+  else if(mode==='home'){if(b===0)sel=(sel+1)%(ICONS.length-1);else if(b===1)act(sel)}
+  else if(mode==='playmenu'){if(b===0)pick2^=1;else if(b===2)mode='home';else startGame(pick2)}
+  else if(mode==='outmenu'){if(b===0)pickOut^=1;else if(b===2)mode='home';else goOut(pickOut?8:4)}
+  else if(mode==='catch'){if(G.phase!=='play')return;if(b===0)G.tx=Math.max(8,G.tx-8);else if(b===1)G.tx=Math.min(56,G.tx+8);else{mode='home';say('不玩了，下次再陪牠')}}
+  else if(mode==='hide'){if(G.phase==='guess')hidePick(b)}
   else if(mode==='feed'){if(b===0)pick^=1;else if(b===2)mode='home';else if(!pick&&S.hunger>=4)start('no');else start('eat',{food:pick})}
   else if(mode==='stat'){if(b===2)mode='home';else page^=1}
-  else if(mode==='play'){if(b===2)mode='home';else if(G.phase==='wait')guess(b)}
   ui();
 }
 
@@ -519,8 +664,10 @@ shot:["......##",".....#.#","....###.","...###..","..###...",".###....","##.....
 clean:["...#....","..###...",".#####..",".#####..","..###...",".....#..","....###.","....###."],
 stat:["........","......#.","......#.","...#..#.","...#..#.","#..#..#.","#..#..#.","########"],
 pet:[".#.#.#..",".#.#.#..",".#.#.#.#",".#######",".######.",".######.","..####..","..####.."],
-call:["...##...","..####..",".######.",".######.",".######.","########","........","...##..."]};
-const ICONS=[['food','餵食'],['light','開關燈'],['play','玩耍'],['shot','打針'],['clean','清理'],['stat','狀態'],['pet','摸摸'],['call','呼叫']];
+call:["...##...","..####..",".######.",".######.",".######.","########","........","...##..."],
+out:["..####..","..#..#..","########","#......#","#..##..#","########","#......#","########"]};
+const ICONS=[['food','餵食'],['play','玩耍'],['pet','摸摸'],['out','打工'],['light','開關燈'],['shot','打針'],['clean','清理'],['stat','狀態'],['call','呼叫']];   // 最後一個固定是呼叫燈
+const TOP=5;
 const icBtns=ICONS.map(([k,label],i)=>{
   const b=document.createElement('button');b.className='ic'+(k==='call'?' call':'');b.type='button';
   const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');x.fillStyle='#3a2a2e';
@@ -528,7 +675,7 @@ const icBtns=ICONS.map(([k,label],i)=>{
   const s=document.createElement('span');s.textContent=label;b.append(c,s);
   if(k==='call'){b.tabIndex=-1;b.setAttribute('aria-hidden','true')}
   else b.onclick=()=>{unlock();blip();sel=i;act(i);ui()};
-  (i<4?$('icTop'):$('icBot')).append(b);return b;
+  (i<TOP?$('icTop'):$('icBot')).append(b);return b;
 });
 
 // ===== 選寵物：縮圖 =====
@@ -547,17 +694,19 @@ const optBtns=SPK.map((k,i)=>{
 $('go').onclick=()=>{unlock();blip();choose();ui()};
 
 // ===== 畫面文字 =====
-const HINT={home:'A 換圖示 · B 確定 · C 取消，也可以直接點圖示',feed:'A 切換飯糰／布丁 · B 餵 · C 返回',stat:'A／B 翻頁 · C 返回',play:'猜牠會往哪邊走：A 左 · B 右 · C 離開',pick:'A 換一隻 · B 就決定是牠了'};
+const HINT={home:'A 換圖示 · B 確定 · C 取消，也可以直接點圖示',feed:'A 切換飯糰／布丁 · B 餵 · C 返回',stat:'A／B 翻頁 · C 返回',pick:'A 換一隻 · B 就決定是牠了',
+  playmenu:'A 切換接飯糰／捉迷藏 · B 開始 · C 返回',outmenu:'A 切換 4／8 小時 · B 出門 · C 返回',
+  catch:'接住飯糰和布丁、閃開石頭：A 往左 · B 往右（也可以按住螢幕左右邊）· C 不玩了',hide:'仔細看哪個在動！A 紙箱 · B 盆栽 · C 書包（也可以直接點）'};
 const hearts=n=>'♥'.repeat(n)+'♡'.repeat(4-n);
 let armed=false;
 function ui(){
   const picking=S.stage==='pick',shown=SPEC[picking?SPK[pi]:S.sp];
   $('shell').style.setProperty('--s1',shown.shell[0]);$('shell').style.setProperty('--s2',shown.shell[1]);
-  icBtns.forEach((b,i)=>{b.classList.toggle('sel',i===sel&&i<7&&!picking);b.classList.toggle('on',i===7&&needCare())});
+  const last=ICONS.length-1;icBtns.forEach((b,i)=>{b.classList.toggle('sel',i===sel&&i<last&&!picking);b.classList.toggle('on',i===last&&needCare())});
   $('picker').hidden=!picking;$('stats').hidden=picking;
   optBtns.forEach((b,i)=>b.classList.toggle('on',i===pi));
   $('title').textContent=picking?'選一隻寵物：'+shown.name:(S.name?S.name+' · ':'')+stageName();
-  $('desc').textContent=picking?shown.desc+'選好就不能換了。':stageDesc();
+  $('desc').textContent=picking?shown.desc+'選好之後一天只能換一次。':stageDesc();
   const day=S.age/1440|0,hr=S.age%1440/60|0;
   $('age').textContent=S.stage==='egg'?'還沒孵化':day+' 天 '+hr+' 小時';
   $('hh').textContent=alive()?hearts(S.hunger):'—';$('hm').textContent=alive()?hearts(S.mood):'—';
@@ -568,6 +717,13 @@ function ui(){
   $('hint').textContent=HINT[picking?'pick':mode];
   document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===S.speed));
   $('again').hidden=S.stage!=='gone';$('devtools').hidden=!DEV;
+  $('wishv').textContent=S.wish?WISH[S.wish.k]+'（還有 '+Math.max(1,Math.ceil((S.wish.until-S.age)/60))+' 小時）':alive()?'沒有':'—';
+  $('outv').textContent=S.out?'打工中，大約 '+backTime()+' 回來':S.giftNew?'回來了，帶了禮物':'在家';
+  $('giftv').textContent=S.gifts.length+' / '+(GIFTS.length+RARE.length)+' 種';$('giftv').title=S.gifts.join('、');
+  $('giftbtn').hidden=!S.giftNew||!alive()||!!anim;
+  const usedToday=S.adoptDay===today();
+  $('adopt').hidden=S.stage==='pick'||S.stage==='gone';$('adopt').disabled=usedToday;
+  $('adopt').textContent=usedToday?'今天已經送養過了，明天才能再換':adoptArmed?'確定送養？再按一次（今天只能換一次）':'送養，重新選一隻';
   $('reset').textContent=armed?'再按一次確定重來':'重新選寵物';
   if(document.activeElement!==$('nm'))$('nm').value=S.name;
 }
@@ -575,8 +731,25 @@ function ui(){
 // ===== 綁定 =====
 document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>press(+b.dataset.b));
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{sim();S.speed=+b.dataset.sp;save();ui()});
-function rehatch(){S={...fresh(),uid:S.uid,speed:S.speed};mode='home';anim=null;save(true);ui()}   // 同一個 uid 重新選寵物
+function rehatch(){S={...fresh(),uid:S.uid,speed:S.speed,adoptDay:S.adoptDay,gifts:S.gifts};mode='home';anim=null;save(true);ui()}   // 同一個 uid 重新選寵物
+// 送養：一天可以重養一次（台灣時間換日）；離家出走後的「孵新的蛋」不算次數
+const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
+let adoptArmed=false;
+$('adopt').onclick=()=>{
+  if(S.adoptDay===today())return;
+  if(!adoptArmed){adoptArmed=true;ui();setTimeout(()=>{adoptArmed=false;ui()},4000);return}
+  adoptArmed=false;const name=S.name||stageName();
+  S.adoptDay=today();rehatch();say(name+'被好心的同學領養走了，選一隻新的吧');save(true);ui();
+};
 $('again').onclick=rehatch;
+$('giftbtn').onclick=()=>{unlock();blip();if(!S.giftNew||anim||S.out)return;mode='home';start('gift');ui()};
+// 螢幕也能直接操作：接飯糰按住左右半邊移動、捉迷藏點要找的位置
+cv.addEventListener('pointerdown',e=>{
+  const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/r.width;
+  if(mode==='catch'&&G.phase==='play'){unlock();G.hold=fx<.5?-1:1;e.preventDefault()}
+  else if(mode==='hide'&&G.phase==='guess'){unlock();press(Math.min(2,fx*3|0))}
+});
+addEventListener('pointerup',()=>{if(G)G.hold=0});addEventListener('pointercancel',()=>{if(G)G.hold=0});
 $('reset').onclick=()=>{                                           // 開發用：任何時候都能重來
   if(S.stage!=='pick'&&!armed){armed=true;ui();setTimeout(()=>{armed=false;ui()},3000);return}
   armed=false;rehatch();
@@ -594,7 +767,7 @@ setInterval(()=>{sim();ui()},1000);
 setInterval(()=>{
   const ts=performance.now();
   if(anim&&ts-anim.t0>DUR[anim.k]){const a=anim;anim=null;finish(a);if(a.k==='eat'||a.k==='no')mode='feed';ui()}
-  if(mode==='play'&&G)playTick(ts);
+  if(G&&(mode==='catch'||mode==='hide'))gameTick(ts);
   scene(ts);
 },120);
 sim();save();ui();scene(performance.now());
@@ -607,6 +780,18 @@ ask('arcade:pet:load').then(r=>{
   if(c&&c.v===2&&(!mine||(c.ts||0)>localTs)){S={...fresh(),...c,speed:DEV?S.speed:1};pi=Math.max(0,SPK.indexOf(S.sp));mode='home';anim=null}
   else if(S.uid&&!mine)S=fresh();
   S.uid=r.uid;sim();save(true);ui();
+});
+
+// 寵物更新紀錄：跟大廳要 news 裡「我的寵物」的消息（大廳的最新消息和這裡共用同一份資料）
+ask('arcade:pet:news').then(r=>{
+  const list=(r&&r.list)||[];if(!list.length)return;
+  const TAG={new:'新增',fix:'修正',tune:'調整'},ul=$('pnews-list');
+  for(const it of list){const li=document.createElement('li'),b=document.createElement('b'),t=document.createElement('span');
+    b.textContent=it.date.slice(5).replace('-','/');t.className='ntag';t.textContent=TAG[it.tag]||it.tag;li.append(b,t,document.createTextNode(it.text));ul.append(li)}
+  const box=$('pnews'),seen='pet.news.seen';box.hidden=false;
+  let last='';try{last=localStorage.getItem(seen)||''}catch(e){}
+  $('pnews-dot').hidden=last===list[0].version;
+  box.addEventListener('toggle',()=>{if(box.open){$('pnews-dot').hidden=true;try{localStorage.setItem(seen,list[0].version)}catch(e){}}});
 });
 }
 </script>
