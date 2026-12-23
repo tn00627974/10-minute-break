@@ -353,6 +353,11 @@ body.ranking{overflow:hidden}
 .news-body li a{color:inherit;text-decoration:none}
 .news-body li a::after{content:' 去玩 →';color:var(--accent);font-weight:700;font-size:.82rem;white-space:nowrap}
 .news-body li a:hover{text-decoration:underline}
+/* 最新消息的圖片：文字下方一張，點了放大（圖放在 news/lobby/img、news/pet/img） */
+.news-body li .nimg{grid-column:2;display:block;width:100%;max-width:440px;height:auto;margin:2px 0 4px;border-radius:10px;box-shadow:0 2px 8px var(--shadow);cursor:zoom-in;background:var(--line)}
+.news-zoom{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:16px;background:rgba(10,12,18,.82);cursor:zoom-out}
+.news-zoom img{max-width:min(96vw,1100px);max-height:86vh;border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.news-zoom p{margin:10px 0 0;color:#fff;font-size:.9rem;text-align:center}
 .ntag{display:inline-block;min-width:3.6em;text-align:center;padding:1px 8px;border-radius:6px;font-size:.76rem;font-weight:700;border:1.5px solid;margin-top:2px}
 .ntag.new{color:#1f8a4c;background:#e3f6ea;border-color:#9fd8b4}
 .ntag.fix{color:#c2410c;background:#fff1e6;border-color:#f6c49d}
@@ -1247,10 +1252,29 @@ function showVersion(v) {
       const tag = document.createElement('span'); tag.className = 'ntag ' + it.tag; tag.textContent = TAG[it.tag] || it.tag;
       const txt = document.createElement(it.game ? 'a' : 'span'); txt.textContent = it.text;   // 有 game 就能點去玩
       if (it.game) txt.href = '#' + it.game;
-      li.append(tag, txt); ul.append(li);
+      li.append(tag, txt);
+      if (it.img) li.append(newsImg(it));                          // 有圖片：放在文字下面
+      ul.append(li);
     }
     body.append(h4, ul);
   }
+}
+// 消息圖片：img 是 repo 裡的相對路徑（news/lobby/img/… 或 news/pet/img/…），也可以是完整網址
+function newsImg(it) {
+  const im = document.createElement('img');
+  im.className = 'nimg'; im.src = it.img; im.alt = it.alt || it.text || ''; im.loading = 'lazy'; im.decoding = 'async';
+  im.onclick = () => zoomNews(im.src, it.alt);
+  im.onerror = () => im.remove();                                   // 圖片還沒上傳或路徑打錯：直接不顯示，不出現破圖
+  return im;
+}
+// 點圖片放大：再點一下或按 Esc 關掉（只關放大圖，不會順便關掉最新消息）
+function zoomNews(src, alt) {
+  const box = document.createElement('div'); box.className = 'news-zoom'; box.setAttribute('role', 'dialog');
+  const im = document.createElement('img'); im.src = src; im.alt = alt || '';
+  box.append(im); if (alt) { const p = document.createElement('p'); p.textContent = alt; box.append(p); }
+  const close = () => { box.remove(); removeEventListener('keydown', esc, true); };
+  const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+  box.onclick = close; addEventListener('keydown', esc, true); document.body.append(box);
 }
 async function openNews() {
   newsDialog.hidden = false;
@@ -1756,7 +1780,28 @@ function renderPet() {
   const away = !none && !gone && Date.now() - (s.ts || 0) > 6 * 36e5;   // 超過 6 小時沒來看（上班族節奏：午休、下班各看一次）
   $('pet-v').textContent = none ? '領養' : gone ? '不見了' : s.sum?.title || '寵物';
   $('pet-s').textContent = none ? '選一隻來養' : gone ? '牠離家出走了' : s.sum?.need ? '牠在叫你' : away ? '好久沒來看牠' : '過得很好';
-  $('pet-dot').hidden = !(none || gone || s.sum?.need || away);
+  $('pet-dot').hidden = !(none || gone || s.sum?.need || away || petGift);
+  if (petGift) $('pet-s').textContent = '🎁 有聖誕禮物！';
+}
+/* 寵物服裝的活動禮物：活動期間打開大廳就送，記在 pets/{uid}.closet（跟 games/pet.html 的 EVENTS 一致）
+   closet = { own: {物品id: 拿到日期}, wear: {部位: 物品id}, seen: [已播過禮物動畫的物品id] }
+   大廳只負責「送」（加進 own），穿上和播動畫交給寵物頁；還沒領養的人也會先存一份只有 closet 的文件 */
+const PET_EVENTS = [{ id: 'xmas2026', start: '2026-12-23T00:00:00+08:00', end: '2027-01-15T23:59:59+08:00', items: ['hat_santa', 'bg_xmas', 'deco_socks', 'deco_snowman', 'deco_tree'] }];
+let petGift = false;                                               // 有沒有「擁有但還沒看過」的禮物 → 寵物按鈕亮紅點
+async function grantPetEvents() {
+  const now = Date.now(), evs = PET_EVENTS.filter(ev => now >= Date.parse(ev.start) && now <= Date.parse(ev.end));
+  try {
+    const uid = await authUid(); if (!uid) return;
+    // 讀雲端存檔（沒有就從空物件開始），補齊 closet 三個欄位
+    const pet = (await loadPet(uid)) || {}, c = pet.closet = { own: {}, wear: {}, seen: [], ...pet.closet };
+    c.own = { ...c.own }; c.seen = c.seen || [];
+    const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+    let add = false;
+    for (const ev of evs) for (const id of ev.items) if (!c.own[id]) { c.own[id] = day; add = true; }
+    if (add) await savePet(uid, pet);                                // 真的有新東西才寫回 Firebase，平常打開大廳不多花寫入次數
+    petGift = Object.keys(c.own).some(id => !c.seen.includes(id));
+    renderPet();
+  } catch (err) { console.warn('寵物：活動禮物發放失敗', err); }
 }
 $('pet-btn').addEventListener('click', () => { location.hash = '#pet'; });
 addEventListener('hashchange', renderPet);
@@ -1766,7 +1811,8 @@ addEventListener('message', async e => {
   if (e.origin !== location.origin || !d || (d.type !== 'arcade:pet:load' && d.type !== 'arcade:pet:save' && d.type !== 'arcade:pet:news')) return;
   if (d.type === 'arcade:pet:news') {                               // 寵物頁的更新紀錄：最新消息裡 group 是寵物的那幾則
     let list = [];
-    try { list = (await getNews(30)).flatMap(v => v.items.filter(it => /寵物/.test(it.group || '')).map(it => ({ ...it, version: v.version, date: v.date }))); } catch (err) { console.warn('寵物：消息讀取失敗', err); }
+    // img 換成完整網址：寵物頁在 iframe 裡，相對路徑的基準不一定是網站根目錄
+    try { list = (await getNews(30)).flatMap(v => v.items.filter(it => /寵物/.test(it.group || '')).map(it => ({ ...it, img: it.img ? new URL(it.img, location.href).href : '', version: v.version, date: v.date }))); } catch (err) { console.warn('寵物：消息讀取失敗', err); }
     try { e.source?.postMessage({ type: 'arcade:pet:news:ok', id: d.id, list }, '*'); } catch (err) {}
     return;
   }
@@ -1777,11 +1823,14 @@ addEventListener('message', async e => {
     try { if (uid) pet = await loadPet(uid); } catch (err) { console.warn('寵物：讀取失敗', err); }
     try { e.source?.postMessage({ type: 'arcade:pet:load:ok', id: d.id, uid, pet }, '*'); } catch (err) {}
   } else if (uid && d.pet && typeof d.pet === 'object') {
+    // 寵物頁存檔時順便更新紅點：禮物動畫播完（seen 補上）紅點就消失
+    if (d.pet.closet) petGift = Object.keys(d.pet.closet.own || {}).some(id => !(d.pet.closet.seen || []).includes(id));
     savePet(uid, d.pet).catch(err => console.warn('寵物：存檔失敗', err));   // 回大廳時 iframe 已移除，照樣存
   }
   renderPet();
 });
 renderPet();
+grantPetEvents();
 
 syncRankPage();
 loadTops();

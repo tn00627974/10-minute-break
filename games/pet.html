@@ -89,6 +89,19 @@ body{margin:0;background:repeating-linear-gradient(90deg,transparent 0 118px,rgb
 .chip.on,.chip.go{background:var(--accent);border-color:var(--accent);color:#fff}
 .small{font-size:14px;opacity:.75;margin:14px 0 0}
 [hidden]{display:none!important}
+.closet{margin:12px 0 0;padding:12px;border-radius:14px;background:light-dark(#fff7ec,#2a2320);border:1px solid var(--line,#e5d5bf)}
+.ctabs{display:flex;gap:6px;flex-wrap:wrap}
+.ctabs button{appearance:none;border:1.5px solid var(--line,#d8c8b4);background:transparent;color:inherit;border-radius:999px;padding:4px 12px;font:inherit;font-size:14px;cursor:pointer}
+.ctabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.ctabs button:disabled{opacity:.45;cursor:default}
+.citems{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
+.citem{appearance:none;border:2px solid var(--line,#e0cfb8);background:light-dark(#fff,#1f1a18);color:inherit;border-radius:12px;padding:8px 6px;display:grid;justify-items:center;gap:2px;cursor:pointer;font:inherit;font-size:13px}
+.citem .ic2{font-size:30px;line-height:1.1}
+.citem.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+.citem.on::after{content:'穿戴中';font-size:11px;color:var(--accent);font-weight:700}
+.citem.lock{opacity:.45;filter:grayscale(1);cursor:default}
+.citem small{opacity:.7;font-size:11px;text-align:center}
+.cnote{margin:8px 0 0;font-size:13px;opacity:.75}
 .pnews{margin:14px 0 0;border-top:1px dashed var(--line,#d8c8b4);padding-top:10px}
 .pnews summary{cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;gap:6px}
 .pnews summary::-webkit-details-marker{display:none}
@@ -96,6 +109,7 @@ body{margin:0;background:repeating-linear-gradient(90deg,transparent 0 118px,rgb
 .pnews .dot{width:9px;height:9px;border-radius:50%;background:#e5484d}
 .pnews ul{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .pnews li b{display:inline-block;min-width:60px;opacity:.7;font-weight:500}
+.pnews li img{display:block;width:100%;max-width:360px;margin:4px 0 0;border-radius:8px;cursor:zoom-in}
 .pnews .ntag{display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;background:#ffe3c2;color:#7a3f10;font-size:12px}
 </style>
 <section class="card" aria-live="polite">
@@ -119,6 +133,8 @@ body{margin:0;background:repeating-linear-gradient(90deg,transparent 0 118px,rgb
   </div>
   <ul class="log" id="log"></ul>
   <button class="chip go" id="giftbtn" type="button" hidden>🎁 打開禮物</button>
+  <button class="chip" id="closetbtn" type="button">👗 衣櫃<i id="closet-dot" hidden style="display:inline-block;width:8px;height:8px;margin-left:4px;border-radius:50%;background:#e5484d;vertical-align:middle"></i></button>
+  <div class="closet" id="closet" hidden><div class="ctabs" id="ctabs"></div><div class="citems" id="citems"></div><p class="cnote" id="cnote"></p></div>
   <button class="chip go" id="again" type="button" hidden>孵新的蛋</button>
   <button class="chip" id="adopt" type="button" hidden>送養，重新選一隻</button>
   <div class="tools" id="devtools" hidden><span>測試快轉</span><button class="chip" data-sp="1">×1</button><button class="chip" data-sp="60">×60</button><button class="chip" data-sp="600">×600</button><button class="chip" id="reset"></button></div>
@@ -182,7 +198,7 @@ bear:{name:'台灣黑熊',short:'黑熊',desc:'胸口有白色 V 字的台灣黑
   back(p){for(const d of[-1,1])ell(p.x+d*p.Rx*.7,p.by-p.Ry*.78,2.3*p.s,2.2*p.s,p.c[0])},
   front(p){ell(p.x,p.by+p.Ry*.3,p.Rx*.42,p.Ry*.3,TAN);for(const d of[-1,1])tri(p.x+d*p.Rx*.6,p.by+p.Ry*.55,p.x+d*p.Rx*.36,p.by+p.Ry*.55,p.x,p.by+p.Ry*.92,WHITE)},
   detail(p){const cx=Math.round(p.x),my=Math.round(p.by+p.Ry*.32);put(cx-1,my-1,DARK);put(cx,my-1,DARK)}},
-frog:{name:'青蛙',short:'蛙',desc:'下雨天最開心的青蛙，眼睛長在頭頂。',c:['#8edb5a','#5fae3a','#d6f7a8'],egg:['#f3ffe8','#d0eab8','#5fae3a'],shell:['#c4f08a','#79c23a'],eyeY:-.8,
+frog:{name:'青蛙',hatDY:-1.2,short:'蛙',desc:'下雨天最開心的青蛙，眼睛長在頭頂。',c:['#8edb5a','#5fae3a','#d6f7a8'],egg:['#f3ffe8','#d0eab8','#5fae3a'],shell:['#c4f08a','#79c23a'],eyeY:-.8,
   back(p){for(const d of[-1,1])ell(p.x+d*p.Rx*.45,p.by-p.Ry*.82,2.7*p.s,2.5*p.s,p.c[0])},
   front(p){ell(p.x,p.by+p.Ry*.4,p.Rx*.6,p.Ry*.45,p.c[2]);const off=Math.max(2,Math.round(p.Rx*.42));for(const d of[-1,1])ell(p.x+d*(off+.6)-(d<0?0:0),p.by-p.Ry*.8+.9*p.s,1.7*p.s,1.6*p.s,WHITE)}}
 };
@@ -206,12 +222,58 @@ const GIFTS=['彈珠','橡皮擦','貼紙','糖果','鉛筆','紙飛機','小石
 const K='arcade.tama';
 const inLobby=(()=>{try{return parent!==window}catch(e){return false}})();
 const DEV=(()=>{const re=/[?&]dev\b/;try{return re.test(location.search)||re.test(parent.location.search)}catch(e){return re.test(location.search)}})(); // 網址加 ?dev 才出現快轉
-const fresh=()=>({v:2,uid:null,ts:0,adoptDay:'',wish:null,wishT:150,lastWish:'',wishes:0,out:null,giftNew:null,gifts:[],sp:'chick',t:Date.now(),clock:Date.now(),acc:0,speed:1,stage:'pick',form:'',name:'',age:0,hunger:4,mood:4,aff:20,poop:0,sick:false,light:true,mistakes:0,hT:0,mT:0,pT:0,dirty:0,zero:0,sickMin:0,callMin:0,snacks:[],petAt:-99,log:['選一隻你想養的寵物吧']});
+// ===== 衣櫃：服裝屬於玩家，送養、重養都帶得走 =====
+// 存檔 S.closet（雲端在 Firestore pets/{uid}.closet）：
+//   own  ：擁有的東西 { 物品id: 拿到的日期 'YYYY-MM-DD' } → 決定衣櫃裡哪些能點
+//   wear ：目前穿戴 { 部位: 物品id }，空字串＝沒穿 → 畫面上看得到的就是這裡
+//   seen ：已經播過禮物動畫的物品id → 紅點和禮物盒只出現一次（跟看不看得見無關）
+
+// 部位（wear 的 key）：每個部位同時只能穿一件
+//   head 頭飾｜eye 眼飾｜neck 頸部（寵物身上）
+//   bg 背景＝房間主題（牆、窗外、黑板）｜wall 牆上掛飾（窗戶和黑板中間）｜floorL 左邊擺飾（窗戶下）｜floorR 右邊擺飾（黑板下）
+// 衣櫃分頁：[分頁id, 顯示名稱, 這頁包含的部位, 是否還沒開放]。擺飾一頁放左右兩個部位
+const TABS=[['head','頭飾',['head']],['eye','眼飾',['eye'],true],['neck','頸部',['neck'],true],['bg','背景',['bg']],['wall','掛飾',['wall']],['floor','擺飾',['floorL','floorR']]];
+const WHERE={floorL:'放左邊',floorR:'放右邊',wall:'掛在牆上'};       // 衣櫃格子上的位置提示
+// 物品清單：slot＝放在哪個部位；event＝從哪個活動拿到（衣櫃顯示取得方式用）
+// 新增一件＝這裡加一筆，再加畫法：頭飾在 HATS、背景／掛飾／擺飾在 DECOR
+const ITEMS={
+  hat_santa:{slot:'head',name:'聖誕帽',icon:'🎅',desc:'2026 聖誕限定',event:'xmas2026'},
+  bg_xmas:{slot:'bg',name:'聖誕教室',icon:'❄️',desc:'彩帶、窗外下雪、黑板雪花',event:'xmas2026'},
+  deco_socks:{slot:'wall',name:'聖誕襪',icon:'🧦',desc:'2026 聖誕限定',event:'xmas2026'},
+  deco_snowman:{slot:'floorL',name:'雪人',icon:'⛄',desc:'2026 聖誕限定',event:'xmas2026'},
+  deco_tree:{slot:'floorR',name:'聖誕樹',icon:'🎄',desc:'2026 聖誕限定',event:'xmas2026'}
+};
+// 活動：期間內打開（大廳或寵物頁）就把 items 送進 own。時間用台北時間，大廳 index.html 的 PET_EVENTS 要保持一致
+const EVENTS=[{id:'xmas2026',name:'聖誕節',start:'2026-12-23T00:00:00+08:00',end:'2027-01-15T23:59:59+08:00',items:['hat_santa','bg_xmas','deco_socks','deco_snowman','deco_tree']}];
+// 把任何形狀的 closet（undefined、舊存檔、只有部分欄位）整理成完整的三個欄位，順便複製一份避免改到原物件
+const normCloset=c=>({own:{...(c&&c.own)},wear:{...(c&&c.wear)},seen:[...((c&&c.seen)||[])]});
+// 合併本機和雲端（或兩台裝置）的衣櫃：
+//   own  取聯集，同一件取比較早的日期（兩邊拿到的都算，不會互相蓋掉）
+//   seen 取聯集（任一邊看過動畫就不再播）
+//   wear 照第一個參數 a（呼叫端傳「比較新的那份」）
+function mergeCloset(a,b){
+  a=normCloset(a);b=normCloset(b);
+  for(const[id,d]of Object.entries(b.own))if(!a.own[id]||d<a.own[id])a.own[id]=d;
+  for(const id of b.seen)if(!a.seen.includes(id))a.seen.push(id);
+  return a;
+}
+// 活動發放：現在在某個活動期間內，就把還沒有的物品加進 own（日期記台北時間的今天）。
+// 大廳載入時已經會送一次，這裡是保險（單獨開寵物頁、離線、或大廳讀寫 Firebase 失敗時）。
+// 只加進 own，不動 wear／seen → 之後由 present() 負責自動穿上和播動畫。回傳 true＝這次有新東西
+function grantEvents(){
+  const now=Date.now(),day=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});let got=false;
+  for(const ev of EVENTS)if(now>=Date.parse(ev.start)&&now<=Date.parse(ev.end))for(const id of ev.items)if(!S.closet.own[id]){S.closet.own[id]=day;got=true}
+  return got;
+}
+// 某個部位現在穿什麼：只認「有擁有」的東西（防止存檔被改成穿沒拿到的），沒穿回傳空字串
+const wearing=slot=>{const id=S.closet&&S.closet.wear[slot];return id&&S.closet.own[id]?id:''};
+const fresh=()=>({v:2,uid:null,ts:0,closet:{own:{},wear:{},seen:[]},adoptDay:'',wish:null,wishT:150,lastWish:'',wishes:0,out:null,giftNew:null,gifts:[],sp:'chick',t:Date.now(),clock:Date.now(),acc:0,speed:1,stage:'pick',form:'',name:'',age:0,hunger:4,mood:4,aff:20,poop:0,sick:false,light:true,mistakes:0,hT:0,mT:0,pT:0,dirty:0,zero:0,sickMin:0,callMin:0,snacks:[],petAt:-99,log:['選一隻你想養的寵物吧']});
 let S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(S&&S.v===1){S.v=2;S.sp='chick'}
 if(!S||S.v!==2)S=fresh();
-S={...fresh(),...S};                                               // 舊存檔補上新欄位（心願、打工、禮物）
+S={...fresh(),...S};
+S.closet=normCloset(S.closet);                                               // 舊存檔補上新欄位（心願、打工、禮物）
 if(!DEV)S.speed=1;
 const localTs=S.ts||0;
 const say=m=>{S.log=[m,...S.log].slice(0,5)};
@@ -384,7 +446,40 @@ function room(){
   for(let x=42;x<=57;x++)put(x,16,FRAME);
   [[43,7,8],[43,10,10],[43,12,5]].forEach(([x,y,n])=>{for(let i=0;i<n;i++)put(x+i,y,CHALK)});
   [[55,7],[57,7],[54,9],[55,10],[56,10],[57,10],[58,9]].forEach(([x,y])=>put(x,y,CHALK));
+  const now=performance.now();                                          // 依序疊上：背景主題 → 牆上掛飾 → 左右擺飾
+  for(const sl of['bg','wall','floorL','floorR']){const id=wearing(sl);if(id&&DECOR[id])DECOR[id](now)}
 }
+// 背景／掛飾／擺飾的畫法：key＝物品id，在 room() 畫完原本教室之後依序疊上去。座標是 64×44 的點陣格子
+// 彩帶 y0–3 ｜ 窗戶 x4–20,y3–15 ｜ 聖誕襪 x23–38,y5–14 ｜ 黑板 x40–59,y4–16 ｜ 雪人 x4–19,y14–31 ｜ 聖誕樹 x46–58,y17–30
+const XG1=hexInt('#2f9a4a'),XG2=hexInt('#1f7a3a'),XSH=hexInt('#d8dde3');
+const DECOR={
+  bg_xmas(now){                                                    // 背景：聖誕教室
+    for(let x=0;x<W;x++){const y=1+Math.round(Math.sin(x/4)*1.2+1);put(x,y,x%8<4?RED:XG1);if(x%8===2)put(x,y+1,GOLD,(now/500|0)%2===0)}   // 彩帶＋小燈
+    for(let y=3;y<=15;y++)for(let x=4;x<=20;x++){if(y===3||y===15||x===4||x===20||x===12||y===9)continue;if((x*7+y*13+((now/400)|0))%11===0)put(x,y,WHITE)}   // 窗外下雪
+    for(let x=5;x<=19;x++)if(x!==12)put(x,14,WHITE);                                  // 窗台積雪
+    for(let y=5;y<=14;y++)for(let x=41;x<=58;x++)put(x,y,BOARD);                        // 黑板擦乾淨，改畫粉筆雪花
+    for(const[cx,cy]of[[46,9],[53,9]])[[0,-2],[0,2],[-2,0],[2,0],[-1,-1],[1,-1],[-1,1],[1,1],[0,0]].forEach(([dx,dy])=>put(cx+dx,cy+dy,CHALK));
+    [[49,13],[56,6],[43,6]].forEach(([x,y])=>put(x,y,CHALK));
+  },
+  deco_socks(){                                                    // 掛飾：三隻聖誕襪（紅、綠、紅）
+    for(let x=23;x<=38;x++)put(x,5+(x>30?1:0)-(x>34?1:0),BR);                          // 繩子
+    const SOCK=['.ww.','.ww.','.rr.','.rr.','.rr.','.rrr','rrrr','rrr.'];               // w 白色襪口、r 襪身
+    [[24,RED],[29,XG1],[34,RED]].forEach(([x,c],n)=>SOCK.forEach((r,j)=>{for(let i=0;i<r.length;i++){const ch=r[i];if(ch!=='.')put(x+i,6+(n===1?1:0)+j,ch==='w'?WHITE:(j===4&&i===1?GOLD:c))}}));
+  },
+  deco_snowman(){                                                  // 左邊擺飾：雪人
+    const sx=11;
+    for(let y=14;y<32;y++)for(let x=sx-6;x<=sx+6;x++){const d1=((x+.5-sx)/4.6)**2+((y+.5-27)/3.4)**2,d2=((x+.5-sx)/3.3)**2+((y+.5-21.3)/2.8)**2;if(d1<=1)put(x,y,(x>sx+1&&y>27)?XSH:WHITE);else if(d2<=1)put(x,y,(x>sx+1&&y>21)?XSH:WHITE)}   // 身體、頭
+    for(let x=sx-3;x<=sx+3;x++)put(x,18,BLACK);for(let y=15;y<=17;y++)for(let x=sx-2;x<=sx+2;x++)put(x,y,BLACK);put(sx-2,17,RED);put(sx-1,17,RED);put(sx+2,16,XG1);   // 黑禮帽＋紅帽帶＋冬青
+    put(sx-1,20,DARK);put(sx+1,20,DARK);put(sx,21,ORANGE);put(sx+1,21,ORANGE);put(sx-1,22,DARK);put(sx,23,DARK);put(sx+1,22,DARK);   // 眼睛、紅蘿蔔鼻子、笑臉
+    for(let x=sx-3;x<=sx+3;x++)put(x,24,RED);put(sx+2,25,RED);put(sx+2,26,RED);put(sx,26,DARK);put(sx,28,DARK);                         // 紅圍巾、鈕扣
+    [[sx-5,24],[sx-6,23],[sx-7,22],[sx-6,21],[sx+5,25],[sx+6,24],[sx+7,23],[sx+8,23]].forEach(([x,y])=>put(x,y,BR2));                  // 樹枝手
+  },
+  deco_tree(now){                                                  // 右邊擺飾：聖誕樹（星星、彩球會閃）
+    const tx0=52;for(let j=0;j<11;j++){const hw=Math.floor(j*.55)+1;for(let i=-hw;i<=hw;i++)put(tx0+i,18+j,(i+j)%5===0?XG2:XG1)}
+    put(tx0,29,BR);put(tx0,30,BR);put(tx0,17,GOLD,1);
+    [[tx0-2,22,RED],[tx0+2,25,GOLD],[tx0-3,27,TEAR],[tx0+1,20,RED],[tx0+4,28,RED]].forEach(([x,y,c],i)=>put(x,y,c,((now/450|0)+i)%2===0));
+  }
+};
 function shadow(x,rx){for(let y=40;y<=41;y++)for(let i=Math.floor(x-rx);i<=Math.ceil(x+rx);i++){const nx=(i+.5-x)/rx,ny=(y+.5-40.6)/1.1;if(nx*nx+ny*ny<=1)put(i,y,SHADOW)}}
 
 // ===== 寵物 =====
@@ -393,6 +488,15 @@ const ACC={
   good(p){const t=p.by-p.Ry;ell(p.x,t+1.2,p.Rx*.6,2.6*p.s,NAVY);for(let i=0;i<Math.round(p.Rx*.95);i++)dp(Math.round(p.x)+i,Math.round(t+2.6),NAVY)},
   mid(p){const y=p.by+p.Ry*.72;ell(p.x,y,p.Rx*.9,1.5*p.s,RED);for(let j=0;j<4;j++){dp(Math.round(p.x+p.Rx*.35),Math.round(y+j),RED);dp(Math.round(p.x+p.Rx*.35)+1,Math.round(y+j),RED)}},
   bad(p){const t=p.by-p.Ry;for(let i=-1;i<=1;i++)tri(p.x+i*2.6-1.4,t+1.8,p.x+i*2.6+.4,t-2.8,p.x+i*2.6+1.4,t+1.8,HAIR)}
+};
+// 頭飾畫法：key＝物品id。p 是 drawPet 算好的身體參數 {x 中心, by 身體中心y, Rx/Ry 身體半徑, s 大小倍率}
+// 頭頂＝by−Ry；所有尺寸乘上 s，寶寶(.62)／小時候(.8)／長大(1) 會自動縮放。個別寵物用 SPEC 的 hatDY/hatDX 微調位置
+const HATS={
+  hat_santa(p,sp){const s=p.s,t=p.by-p.Ry+(sp.hatDY||0)*s,w=p.Rx*.78,cx=p.x+(sp.hatDX||0)*s;
+    tri(cx-w,t+1.6,cx+w,t+1.6,cx+2.2*s,t-6.2*s,RED);                       // 帽身
+    tri(cx+1*s,t-4.2*s,cx+2.6*s,t-6.6*s,cx+6*s,t-3.4*s,RED);                // 垂下來的帽尖
+    ell(cx,t+1.4,w*1.06,1.3*s+.35,WHITE,[hexInt('#d8dde3'),WHITE]);         // 白色毛邊
+    ell(cx+5.8*s,t-3*s,1.35*s+.35,1.35*s+.35,WHITE)}                          // 白毛球
 };
 function drawPet(k,stage,form,x,o={}){
   const sp=SPEC[k],s=SIZE[stage],sq=o.squash||0,hop=o.hop||0;
@@ -405,7 +509,9 @@ function drawPet(k,stage,form,x,o={}){
   ell(x-3.4*s,GROUND-1-hop,2.1*s,1.4*s,fc);ell(x+3.4*s,GROUND-1-hop,2.1*s,1.4*s,fc);
   ell(x,by,Rx,Ry,sp.c[0],[sp.c[1],sp.c[2]]);
   sp.front&&sp.front(p);
-  if(stage==='adult'&&ACC[form])ACC[form](p);
+  const hat=o.hat!==undefined?o.hat:wearing('head');                     // o.hat 可以強制指定（預覽用），沒給就看衣櫃
+  if(stage==='adult'&&ACC[form]&&!(hat&&form!=='mid'))ACC[form](p);      // 戴頭飾時，帽子／刺刺頭髮先藏起來；圍巾照畫
+  if(hat&&HATS[hat])HATS[hat](p,sp,stage);
   flush();
   face(p,o.face||'open',o.mouth||'',sp,stage==='adult'?form:'');
   return p;
@@ -478,10 +584,10 @@ function scene(ts){
     else if(anim.k==='no'){drawPet(k,st,fm,32+((e/110|0)%2?1.5:-1.5),{face:'closed',mouth:'frown'})}
     else if(anim.k==='clean'){const wx=Math.round(W-e/1300*W);poops(ts,wx);drawPet(k,st,fm,walk.x,{flip:walk.dir>0,face:'open'});for(let y=24;y<H;y++){put(wx+((y+(ts/80|0))%3?0:1),y,WATER);put(wx+1,y,(y%4)?WATER:WHITE)}}
     else if(anim.k==='shot'){poops(ts);drawPet(k,st,fm,24,{flip:true,face:'closed',mouth:'frown'});cs(SPR.syringe,Math.round(56-e/1200*20),28)}
-    else if(anim.k==='wish'||anim.k==='gift'){
+    else if(anim.k==='wish'||anim.k==='gift'||anim.k==='present'){
       poops(ts);drawPet(k,st,fm,26,{face:'happy',mouth:'open',hop:Math.round(Math.abs(Math.sin(e/150))*3)});
-      if(anim.k==='gift'){const lid=Math.min(6,e/120|0);cs(SPR.gift,40,34);for(let i=0;i<7;i++)put(40+i,33-lid,RED)}
-      for(let i=0;i<6;i++){const a=i*1.05+e/400,r=8+e/90;cs(SPR.star,Math.round((anim.k==='gift'?43:26)+Math.cos(a)*r),Math.round(24+Math.sin(a)*r*.6))}
+      if(anim.k==='gift'||anim.k==='present'){const lid=Math.min(6,e/120|0);cs(SPR.gift,40,34);for(let i=0;i<7;i++)put(40+i,33-lid,RED)}
+      for(let i=0;i<6;i++){const a=i*1.05+e/400,r=8+e/90;cs(SPR.star,Math.round((anim.k!=='wish'?43:26)+Math.cos(a)*r),Math.round(24+Math.sin(a)*r*.6))}
     }
     else if(anim.k==='pet'){poops(ts);drawPet(k,st,fm,30,{face:'happy',mouth:'open',hop:Math.round(Math.abs(Math.sin(e/160))*3)});cs(SPR.heart,40,Math.round(22-e/70));cs(SPR.heart,18,Math.round(26-e/90))}
     return paint(!S.light);
@@ -577,7 +683,7 @@ function act(i){
   else if(k==='pet')start('pet');
 }
 const start=(k,extra={})=>{anim={k,t0:performance.now(),...extra}};
-const DUR={eat:1800,no:1000,clean:1300,shot:1200,pet:1400,wish:1600,gift:1800};
+const DUR={eat:1800,no:1000,clean:1300,shot:1200,pet:1400,wish:1600,gift:1800,present:2400};
 function finish(a){
   if(a.k==='eat'){
     if(!a.food){S.hunger++;S.aff=Math.min(100,S.aff+1);say('吃了飯糰，飽足 +1');wishDone('rice')}
@@ -588,6 +694,9 @@ function finish(a){
   else if(a.k==='clean'){S.poop=0;S.dirty=0;S.aff=Math.min(100,S.aff+1);say('清乾淨了！')}
   else if(a.k==='shot'){S.sick=false;S.sickMin=0;S.aff=Math.min(100,S.aff+1);say('打完針，好多了')}
   else if(a.k==='pet'){if(S.age-S.petAt>=10){S.aff=Math.min(100,S.aff+2);S.petAt=S.age;say('牠蹭了蹭你的手，好感 +2')}else say('牠蹭了蹭你的手');wishDone('pet')}
+  else if(a.k==='present'){                                         // 活動禮物動畫播完：記進 seen，之後不再播
+    for(const id of a.items)if(!S.closet.seen.includes(id))S.closet.seen.push(id);
+    say('聖誕老人送來禮物：'+a.items.map(id=>ITEMS[id].name).join('、')+'！已經幫牠穿上，可以到「👗 衣櫃」換');beep(3);save(true)}
   else if(a.k==='gift'){const gf=S.giftNew;if(gf){S.giftNew=null;S.aff=Math.min(100,S.aff+gf.aff);S.mood=Math.min(4,S.mood+1);
     const isNew=!S.gifts.includes(gf.name);if(isNew)S.gifts.push(gf.name);
     say('打開禮物：'+gf.name+(gf.rare?'（稀有！）':'')+(isNew?'，收進禮物盒':'')+'，好感 +'+gf.aff);save(true)}}
@@ -726,12 +835,46 @@ function ui(){
   $('adopt').textContent=usedToday?'今天已經送養過了，明天才能再換':adoptArmed?'確定送養？再按一次（今天只能換一次）':'送養，重新選一隻';
   $('reset').textContent=armed?'再按一次確定重來':'重新選寵物';
   if(document.activeElement!==$('nm'))$('nm').value=S.name;
+  renderCloset();
 }
+
+// ===== 衣櫃 =====
+let ctab='head';                                                   // 衣櫃目前打開的分頁（TABS 的 id）
+// 有但還沒播過禮物動畫的物品（＝紅點要亮的）
+function newGifts(){return Object.keys(S.closet.own).filter(id=>ITEMS[id]&&!S.closet.seen.includes(id))}
+// 收到新東西：
+//   1. 那個部位沒穿東西才自動穿上（不蓋掉玩家自己選的）
+//   2. 寵物在家、已孵化、沒在播別的動畫 → 播禮物盒動畫，播完 finish() 記 seen
+//      否則（還在選寵物、蛋、出門打工…）直接記 seen，只寫一行日誌
+//   正在播禮物動畫時不重複觸發
+function present(){
+  const items=newGifts();if(!items.length||(anim&&anim.k==='present'))return;
+  for(const id of items){const sl=ITEMS[id].slot;if(!wearing(sl))S.closet.wear[sl]=id}
+  const showable=['baby','child','adult'].includes(S.stage)&&!anim&&mode==='home'&&!S.out;
+  if(showable){start('present',{items});save(true)}
+  else{for(const id of items)S.closet.seen.push(id);say('聖誕老人送來禮物：'+items.map(id=>ITEMS[id].name).join('、')+'！到「👗 衣櫃」看看');save(true)}
+  ui();
+}
+// 畫衣櫃面板：上面部位分頁、下面該部位的物品格子。面板關著時只更新衣櫃按鈕的紅點
+function renderCloset(){
+  $('closet-dot').hidden=!newGifts().length;
+  if($('closet').hidden)return;
+  $('ctabs').innerHTML=TABS.map(([k,n,,lock])=>`<button type="button" data-t="${k}" aria-pressed="${k===ctab}" ${lock?'disabled':''}>${n}${lock?' 🔒':''}</button>`).join('');
+  $('ctabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ctab=b.dataset.t;renderCloset()});
+  // 每件一格：有擁有＝可以點；沒擁有＝灰色，活動還沒結束寫「活動期間打開大廳就送」，結束了寫「（已結束）」
+  const slots=(TABS.find(t=>t[0]===ctab)||TABS[0])[2],list=Object.entries(ITEMS).filter(([,it])=>slots.includes(it.slot)),now=Date.now();
+  $('citems').innerHTML=list.length?list.map(([id,it])=>{const own=!!S.closet.own[id],on=wearing(it.slot)===id,ev=EVENTS.find(e=>e.id===it.event),live=ev&&now<=Date.parse(ev.end),where=WHERE[it.slot]?WHERE[it.slot]+'・':'';
+    return `<button type="button" class="citem${on?' on':''}${own?'':' lock'}" data-id="${id}" ${own?'':'disabled'}><span class="ic2">${it.icon}</span><b>${it.name}</b><small>${where}${own?it.desc:live?'活動期間打開大廳就送':it.desc+'（已結束）'}</small></button>`}).join(''):'<p class="cnote">還沒有這個部位的東西</p>';
+  // 點一下＝穿上（擺上）；已經穿著再點一下＝脫掉（wear 設成空字串）。部位看物品自己的 slot（擺飾頁有左右兩個部位）。save(true) 立刻同步到雲端
+  $('citems').querySelectorAll('.citem:not(.lock)').forEach(b=>b.onclick=()=>{unlock();blip();const id=b.dataset.id,sl=ITEMS[id].slot;S.closet.wear[sl]=wearing(sl)===id?'':id;save(true);renderCloset()});
+  $('cnote').textContent=ctab==='floor'?'左邊、右邊各可以擺一個，點一下擺上、再點一下收起來。':'點一下穿上，再點一下脫掉。眼飾、頸部之後會開放。';
+}
+$('closetbtn').onclick=()=>{unlock();blip();$('closet').hidden=!$('closet').hidden;renderCloset()};
 
 // ===== 綁定 =====
 document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>press(+b.dataset.b));
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{sim();S.speed=+b.dataset.sp;save();ui()});
-function rehatch(){S={...fresh(),uid:S.uid,speed:S.speed,adoptDay:S.adoptDay,gifts:S.gifts};mode='home';anim=null;save(true);ui()}   // 同一個 uid 重新選寵物
+function rehatch(){S={...fresh(),uid:S.uid,speed:S.speed,adoptDay:S.adoptDay,gifts:S.gifts,closet:S.closet};mode='home';anim=null;save(true);ui()}   // 同一個 uid 重新選寵物
 // 送養：一天可以重養一次（台灣時間換日）；離家出走後的「孵新的蛋」不算次數
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
 let adoptArmed=false;
@@ -770,16 +913,19 @@ setInterval(()=>{
   if(G&&(mode==='catch'||mode==='hide'))gameTick(ts);
   scene(ts);
 },120);
-sim();save();ui();scene(performance.now());
+grantEvents();sim();save();ui();scene(performance.now());
 
 // 在大廳裡：跟大廳要雲端存檔，比本機新就用雲端的；本機是別人的（換了 uid）就重來
 ask('arcade:pet:load').then(r=>{
   synced=true;
-  if(!r||!r.uid)return;                                            // 離線或單獨開：只用本機
-  const c=r.pet,mine=S.uid===r.uid;
-  if(c&&c.v===2&&(!mine||(c.ts||0)>localTs)){S={...fresh(),...c,speed:DEV?S.speed:1};pi=Math.max(0,SPK.indexOf(S.sp));mode='home';anim=null}
+  if(!r||!r.uid){grantEvents();setTimeout(present,400);return}     // 離線或單獨開：只用本機
+  // keep：先留一份本機衣櫃，等等跟雲端合併（就算決定用雲端的寵物狀態，本機拿到的衣服也不能丟）
+  const c=r.pet,mine=S.uid===r.uid,keep=normCloset(S.closet);
+  if(c&&c.v===2&&(!mine||(c.ts||0)>localTs)){S={...fresh(),...c,speed:DEV?S.speed:1};if(mine)S.closet=mergeCloset(c.closet,keep);pi=Math.max(0,SPK.indexOf(S.sp));mode='home';anim=null}
   else if(S.uid&&!mine)S=fresh();
-  S.uid=r.uid;sim();save(true);ui();
+  // 不管用本機還是雲端的寵物，衣櫃都再跟雲端合併一次（雲端可能是大廳剛發的禮物、或另一台裝置拿到的），再檢查活動
+  S.closet=mergeCloset(S.closet,c&&c.closet);grantEvents();
+  S.uid=r.uid;sim();save(true);ui();setTimeout(present,400);
 });
 
 // 寵物更新紀錄：跟大廳要 news 裡「我的寵物」的消息（大廳的最新消息和這裡共用同一份資料）
@@ -787,7 +933,9 @@ ask('arcade:pet:news').then(r=>{
   const list=(r&&r.list)||[];if(!list.length)return;
   const TAG={new:'新增',fix:'修正',tune:'調整'},ul=$('pnews-list');
   for(const it of list){const li=document.createElement('li'),b=document.createElement('b'),t=document.createElement('span');
-    b.textContent=it.date.slice(5).replace('-','/');t.className='ntag';t.textContent=TAG[it.tag]||it.tag;li.append(b,t,document.createTextNode(it.text));ul.append(li)}
+    b.textContent=it.date.slice(5).replace('-','/');t.className='ntag';t.textContent=TAG[it.tag]||it.tag;li.append(b,t,document.createTextNode(it.text));
+    if(it.img){const im=new Image();im.src=it.img;im.alt=it.alt||'';im.loading='lazy';im.onerror=()=>im.remove();im.onclick=()=>open(it.img,'_blank');li.append(im)}   // 有圖片就放在文字下面，點了開大圖
+    ul.append(li)}
   const box=$('pnews'),seen='pet.news.seen';box.hidden=false;
   let last='';try{last=localStorage.getItem(seen)||''}catch(e){}
   $('pnews-dot').hidden=last===list[0].version;
