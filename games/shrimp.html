@@ -347,7 +347,10 @@ const price = tex(512, 256, g => { g.fillStyle = '#c2272d'; g.fillRect(0, 0, 512
 add(new THREE.PlaneGeometry(2.4, 1.2), new THREE.MeshBasicMaterial({ map: price }), -.4, 2.2, -6.15);
 const clockT = tex(128, 128, g => { g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.strokeStyle = '#333'; g.lineWidth = 6; g.stroke(); g.beginPath(); g.moveTo(64, 64); g.lineTo(64, 20); g.moveTo(64, 64); g.lineTo(96, 64); g.stroke(); });
 add(new THREE.CircleGeometry(.4, 24), new THREE.MeshBasicMaterial({ map: clockT }), 1.5, 2.3, -6.15);
-for (const x of [-3, 0, 3]) add(new THREE.BoxGeometry(1.6, .06, .14), new THREE.MeshBasicMaterial({ color: 0xffffff }), x, 3.6, -3);
+for (const x of [-3.3, 3.1]) {                                             // 日光燈：裝在牆上（原本懸在半空，會擋到後面釣客的臉）
+  add(new THREE.BoxGeometry(1.5, .14, .08), std('#9aa0a6'), x, 3.05, -6.14);
+  add(new THREE.BoxGeometry(1.36, .07, .06), new THREE.MeshBasicMaterial({ color: 0xffffff }), x, 3.03, -6.08);
+}
 // 隔壁的釣客（Q 版）＋塑膠椅＋竿子
 const fishers = [];
 for (const [x, z, ry] of [[-3.3, -5.7, .25], [3.3, -5.7, -.25]]) {
