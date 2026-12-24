@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>教室找不同</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<style>
+/* 版面：上下（寬螢幕左右）兩張教室圖，下方工具列有提示 */
+:root{--paper:#fff8e6;--ink:#2a2a2a;--text:#f6f3ea;--muted:#d7d0c0;--red:#e0483e;--ok:#3fa46a;--gold:#ffd23f;--accent:#2f7a5a;--accent2:#1c4a36;
+  --display:"Chiron GoRound TC","Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color-scheme:dark}
+html{height:100%;box-sizing:border-box;background:#13241a}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{height:100%;margin:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 12px 12px;
+  background:radial-gradient(120% 50% at 50% 0%,#4f7a5a,#13241a 70%);color:var(--text);font-family:var(--display);
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+.hud{width:100%;max-width:560px;display:flex;align-items:center;gap:12px}
+.brand{flex:1;min-width:0;font-weight:900;font-size:1.05rem;letter-spacing:.06em;white-space:nowrap}
+.stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.stat span{font-size:.64rem;color:var(--muted);letter-spacing:.12em}
+.stat b{font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums}
+.lives{color:#ff6b6b;letter-spacing:.05em}
+.stage{position:relative;flex:1;min-height:0;width:100%;max-width:560px;border-radius:14px;overflow:hidden;touch-action:none;background:linear-gradient(#e9f3e2,#cfe3c4);box-shadow:0 0 0 1px rgba(255,255,255,.15),0 20px 50px rgba(0,0,0,.5)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.layer{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pill{position:absolute;padding:4px 10px;border-radius:999px;background:rgba(20,20,24,.72);font-weight:900;font-size:.85rem}
+.pill.l{left:10px;top:10px;color:var(--gold)}.pill.r{right:10px;top:10px;font-variant-numeric:tabular-nums}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:1rem;white-space:nowrap;text-shadow:0 2px 3px #000;animation:pop .9s ease-out forwards}
+.pop.perfect{color:var(--gold);font-size:1.15rem}.pop.ok{color:#fff}.pop.bad{color:#ff8a80;font-size:1.15rem}
+@keyframes pop{0%{transform:translate(-50%,-30%) scale(.7);opacity:0}20%{transform:translate(-50%,-60%) scale(1.05);opacity:1}100%{transform:translate(-50%,-150%);opacity:0}}
+.hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:.8rem;color:rgba(255,255,255,.85);text-shadow:0 1px 2px #000}
+.banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:7px 18px;border-radius:999px;background:var(--accent);color:#fff;font-weight:900;font-size:1.05rem;white-space:nowrap;animation:fade 1.7s ease-out forwards;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+@keyframes fade{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
+.flash{position:absolute;inset:0;background:rgba(224,72,62,.35);animation:flash .35s ease-out forwards}
+@keyframes flash{to{opacity:0}}
+.overlay{position:absolute;left:16px;right:16px;top:50%;transform:translateY(-50%) rotate(-1deg);z-index:5;padding:18px 16px 14px;background:var(--paper);color:var(--ink);border-radius:6px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:10px;max-height:94%;overflow:auto}
+.overlay h1{margin:0;font-weight:900;font-size:1.4rem;color:var(--accent)}
+.overlay p{margin:0;font-size:.92rem;line-height:1.7}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.steps div{background:#f1e9d2;border-radius:8px;padding:6px 3px;font-size:.76rem;line-height:1.4}
+.steps b{display:block;font-size:1rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.stats div{background:#f1e9d2;border-radius:6px;padding:4px 2px}.stats b{display:block;font-size:1.05rem}.stats span{font-size:.68rem;color:#6b5f48}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.btn{appearance:none;border:0;border-radius:8px;background:var(--accent);color:#fff;font:900 1rem var(--display);padding:10px 20px;min-height:44px;cursor:pointer;box-shadow:0 3px 0 var(--accent2)}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--accent2)}
+.keys{font-size:.8rem;color:#6b5f48}
+.rec{color:var(--red);font-weight:900}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+#gl{height:calc(100% - 62px)}
+.bar{position:absolute;left:0;right:0;bottom:0;height:62px;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 12px;background:rgba(40,24,14,.92);pointer-events:auto}
+.tb{appearance:none;border:0;border-radius:10px;padding:9px 14px;background:#ffd23f;color:#3a2410;font:900 .95rem var(--display);box-shadow:0 3px 0 #a8861a;cursor:pointer;min-height:42px}
+.tb:active{transform:translateY(2px);box-shadow:0 1px 0 #a8861a}.tb:disabled{opacity:.4;cursor:default}
+.tb.alt{background:#f6f3ea;box-shadow:0 3px 0 #a89c84}
+.low{color:#ff6b6b;animation:blink .5s steps(2) infinite}@keyframes blink{50%{opacity:.4}}
+.banner{top:22%}
+
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">教室找不同</div>
+  <div class="stat"><span>關</span><b id="lv">1</b></div>
+  <div class="stat"><span>秒</span><b id="time">60</b></div>
+  <div class="stat"><span>分數</span><b id="score">0</b></div>
+  <div class="stat"><span>最高</span><b id="best">0</b></div>
+</header>
+<main class="stage" id="stage">
+  <canvas id="gl"></canvas>
+  <div class="layer" id="layer">
+    <div class="bar"><span class="pill" id="left" style="position:static">還差 5 個</span><button class="tb" id="b-hint" type="button">💡 提示（-8 秒）</button></div>
+  </div>
+  <section class="overlay" id="overlay">
+    <h1 id="ov-title">教室找不同</h1>
+    <div id="ov-text">
+      <p>值日生檢查教室！上下兩張圖有 5 個地方不一樣，在時間內點出來。</p>
+      <div class="steps"><div><b>點不一樣的地方</b>兩張圖都可以點</div><div><b>找到 +3 秒</b>全找到再 +8 秒</div><div><b>點錯 -4 秒</b>提示 -8 秒</div></div>
+      <p>一關比一關難：先是東西不見、換顏色，後面會移一點點、變大小、左右顛倒。</p>
+    </div>
+    <div class="row"><button class="btn" id="ov-btn">開始找</button><span class="keys">電腦：滑鼠點</span></div>
+  </section>
+</main>
+<script>
+(() => {
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const stage = $('stage'), layer = $('layer'), ov = $('overlay'), cv = $('gl'), g = cv.getContext('2d');
+let actx = null;
+function tone(f1, f2 = f1, dur = .1, type = 'triangle', vol = .05, delay = 0) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime + delay, o = actx.createOscillator(), gn = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t + dur);
+    gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(gn); gn.connect(actx.destination); o.start(t); o.stop(t + dur + .02);
+  } catch (e) {}
+}
+const chime = (notes = [660, 880, 1175], gap = .07) => notes.forEach((f, n) => tone(f, undefined, .12, 'triangle', .05, n * gap));
+const FONT = '"Chiron GoRound TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+// 固定種子的亂數：每個人玩到的第 N 關都一樣
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const shuffle = (a, r = Math.random) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const dayKey = (t = Date.now()) => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
+const dayNo = k => Math.round(Date.parse(k + 'T12:00:00Z') / 864e5);
+// 畫布跟著舞台大小，處理高解析度螢幕
+let VW = 1, VH = 1, DPR = 1;
+function fit2d() { const r = cv.getBoundingClientRect(); if (!r.width) return false; VW = r.width; VH = r.height; DPR = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR); g.setTransform(DPR, 0, 0, DPR, 0, 0); return true; }
+function pop(x, y, text, cls = 'ok', ms = 900) { const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = text; d.style.left = x + 'px'; d.style.top = y + 'px'; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function banner(text, ms = 1700) { const d = document.createElement('div'); d.className = 'banner'; d.textContent = text; layer.appendChild(d); setTimeout(() => d.remove(), ms); }
+function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+const postScore = (game, score) => { try { parent.postMessage({ type: 'arcade:score', game, score }, '*'); } catch (e) {} };   // 交給大廳上傳排行榜
+function gameOver(title, statsHtml, btn = '再玩一次') {
+  ov.hidden = false; $('ov-title').textContent = title; $('ov-text').innerHTML = statsHtml; $('ov-btn').textContent = btn;
+}
+const statsGrid = items => `<div class="stats">${items.map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`;
+
+
+/* ---------- 規則數值（見 教室找不同-GDD.md） ---------- */
+const GAME = 'spotdiff', SW = 400, SH = 260, DIFFS = 5, START_T = 60, FIND_T = 3, CLEAR_T = 8, MISS_T = 4, HINT_T = 8;
+const findT = lv => lv < 4 ? FIND_T : lv < 7 ? 2 : 1, clearT = lv => Math.max(2, CLEAR_T + 2 - lv);   // 越後面加的時間越少
+const PAL = ['#e03a3e', '#3b82c4', '#5aa83c', '#f4c531', '#9b59b6', '#ff8a3c', '#2bb3a3', '#e85d9c'];
+const WORDS = ['早安', '加油', '值日', '考試', '午餐', '下課', '作業', '安靜', '運動', '整潔', '數學', '國語', '自然', '音樂'];
+const PICS = ['star', 'sun', 'house', 'flower', 'fish', 'tree'];
+const OBJS = ['book', 'apple', 'case', 'cup', 'ball', 'cap'];
+const pickA = a => a[Math.floor(Math.random() * a.length)];
+function shade(hex, a) { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.min(255, Math.round(v + a))); return '#' + [f(n >> 16), f(n >> 8 & 255), f(n & 255)].map(v => v.toString(16).padStart(2, '0')).join(''); }
+
+/* ---------- 隨機組一間教室 ---------- */
+function makeRoom() {
+  const it = [];
+  const I = (kind, x, y, w, h, o = {}) => { const v = { kind, x, y, w, h, s: 1, flip: false, hide: false, ...o }; it.push(v); return v; };
+  I('window', 12, 22, 74, 84, { c: pickA(PAL) });
+  I('chalkText', 116, 26, 88, 40, { v: pickA(WORDS) });
+  I('chalkPic', 222, 26, 50, 50, { v: pickA(PICS), c: pickA(['#ffffff', '#ffe27a', '#ffb3c6', '#9fe0ff']) });
+  I('clock', 296, 18, 34, 34, { v: Math.floor(Math.random() * 12) });
+  I('poster', 344, 26, 42, 56, { c: pickA(PAL), v: pickA(['circle', 'tri', 'square', 'heart']) });
+  I('vase', 206, 76, 22, 30, { c: pickA(PAL) });
+  I('plant', 14, 132, 34, 56, { c: pickA(['#c96a3c', '#3b82c4', '#f4c531', '#ffffff']) });
+  I('bags', 322, 92, 68, 34, { c: [pickA(PAL), pickA(PAL), pickA(PAL)] });
+  I('lamp', 90, 0, 30, 14, { c: '#fff7c0' }); I('lamp', 280, 0, 30, 14, { c: '#fff7c0' });
+  I('trash', 364, 196, 26, 34, { c: pickA(['#5aa83c', '#3b82c4', '#888888']) });
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+    const dx = 62 + c * 76, dy = 150 + r * 54;
+    I('obj', dx + 8 + Math.random() * 20, dy - 14, 24, 18, { v: pickA(OBJS), c: pickA(PAL) });
+  }
+  return it;
+}
+// 哪一種東西可以有哪些不同（依關卡解鎖）
+const OPS = {
+  window: ['color'], chalkText: ['text', 'gone'], chalkPic: ['gone', 'color', 'flip', 'pic'], clock: ['clock'], poster: ['color', 'pic', 'gone'],
+  vase: ['color', 'gone', 'shift', 'size'], plant: ['gone', 'color', 'size', 'flip'], bags: ['color', 'gone'], lamp: ['gone'], trash: ['gone', 'color', 'shift'],
+  obj: ['gone', 'color', 'shift', 'size', 'flip', 'pic']
+};
+const opsFor = lv => lv <= 2 ? ['gone', 'color'] : lv <= 4 ? ['gone', 'color', 'shift', 'size', 'text', 'clock', 'pic'] : ['gone', 'color', 'shift', 'size', 'text', 'clock', 'pic', 'flip', 'subtle'];
+const box = o => ({ x: o.x + o.w / 2 - o.w * o.s / 2, y: o.y + o.h - o.h * o.s, w: o.w * o.s, h: o.h * o.s });
+function mutate(items, lv) {
+  const B = items.map(o => ({ ...o, c: Array.isArray(o.c) ? o.c.slice() : o.c })), allow = opsFor(lv), diffs = [];
+  for (const i of shuffle([...items.keys()])) {
+    if (diffs.length >= DIFFS) break;
+    const o = B[i]; let ops = OPS[o.kind].filter(op => allow.includes(op) || (op === 'color' && allow.includes('subtle')));
+    if (o.kind === 'obj' && o.v === 'ball') ops = ops.filter(op => op !== 'flip');
+    if (!ops.length) continue;
+    // 太靠近已經選的不同就跳過，免得兩個圈圈疊在一起
+    if (diffs.some(d => Math.abs(d.x + d.w / 2 - o.x - o.w / 2) < 30 && Math.abs(d.y + d.h / 2 - o.y - o.h / 2) < 26)) continue;
+    if (lv >= 3 && Math.random() < .6 && ops.some(op => op !== 'gone' && op !== 'color')) ops = ops.filter(op => op !== 'gone' && op !== 'color');   // 後面的關卡少一點「不見了」
+    const op = pickA(ops);
+    if (op === 'gone') o.hide = true;
+    else if (op === 'color') {
+      const subtle = lv >= 5 && Math.random() < .5;
+      if (Array.isArray(o.c)) { const k = Math.floor(Math.random() * 3); o.c[k] = subtle ? shade(o.c[k], 55) : pickA(PAL.filter(c => c !== o.c[k])); }
+      else o.c = subtle ? shade(o.c, o.c === '#ffffff' ? -60 : 55) : pickA(PAL.concat(['#ffffff']).filter(c => c !== o.c));
+    }
+    else if (op === 'shift') o.x += (Math.random() < .5 ? -1 : 1) * (lv >= 5 ? 9 : 14);
+    else if (op === 'size') o.s = Math.random() < .5 ? 1.4 : .65;
+    else if (op === 'flip') o.flip = true;
+    else if (op === 'text') { const w = [...o.v]; w[Math.floor(Math.random() * 2)] = pickA('天地日月山水火木金土大小上下'.split('')); o.v = w.join(''); }
+    else if (op === 'clock') o.v = (o.v + 3 + Math.floor(Math.random() * 6)) % 12;
+    else if (op === 'pic') o.v = o.kind === 'obj' ? pickA(OBJS.filter(v => v !== o.v)) : o.kind === 'poster' ? pickA(['circle', 'tri', 'square', 'heart'].filter(v => v !== o.v)) : pickA(PICS.filter(v => v !== o.v));
+    const a = box(items[i]), b = box(o), x0 = Math.min(a.x, b.x), y0 = Math.min(a.y, b.y);
+    diffs.push({ i, op, x: x0, y: y0, w: Math.max(a.x + a.w, b.x + b.w) - x0, h: Math.max(a.y + a.h, b.y + b.h) - y0, found: false });
+  }
+  return { B, diffs };
+}
+
+/* ---------- 畫教室 ---------- */
+function drawThing(o) {
+  if (o.hide) return;
+  g.save();
+  const cx = o.x + o.w / 2, by = o.y + o.h;                    // 以底部中央為基準縮放／鏡像
+  g.translate(cx, by); g.scale(o.flip ? -o.s : o.s, o.s); g.translate(-o.w / 2, -o.h);
+  const w = o.w, h = o.h; g.lineWidth = 1.5; g.strokeStyle = 'rgba(60,40,30,.55)';
+  switch (o.kind) {
+    case 'window':
+      g.fillStyle = '#bfe4f5'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(w / 2 - 2, 0, 4, h); g.fillRect(0, h / 2 - 2, w, 4); g.strokeRect(0, 0, w, h);
+      g.fillStyle = o.c; g.beginPath(); g.moveTo(-4, -2); g.lineTo(16, -2); g.quadraticCurveTo(8, h / 2, 14, h + 4); g.lineTo(-4, h + 4); g.fill();
+      g.beginPath(); g.moveTo(w + 4, -2); g.lineTo(w - 16, -2); g.quadraticCurveTo(w - 8, h / 2, w - 14, h + 4); g.lineTo(w + 4, h + 4); g.fill(); break;
+    case 'chalkText': g.fillStyle = '#fff'; g.font = `900 30px ${FONT}`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(o.v, 4, h / 2 + 2); break;
+    case 'chalkPic': g.strokeStyle = o.c; g.fillStyle = o.c; g.lineWidth = 3; g.lineCap = 'round'; drawPic(o.v, w, h); break;
+    case 'clock': {
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(w / 2, h / 2, w / 2, 0, 7); g.fill(); g.lineWidth = 3; g.strokeStyle = '#d6463a'; g.stroke();
+      g.strokeStyle = '#333'; g.lineWidth = 2.4; const a = o.v / 12 * Math.PI * 2 - Math.PI / 2; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2 + Math.cos(a) * 9, h / 2 + Math.sin(a) * 9); g.stroke();
+      g.lineWidth = 1.6; g.beginPath(); g.moveTo(w / 2, h / 2); g.lineTo(w / 2, h / 2 - 13); g.stroke(); break;
+    }
+    case 'poster':
+      g.fillStyle = '#fffdf4'; g.fillRect(0, 0, w, h); g.strokeRect(0, 0, w, h); g.fillStyle = o.c; g.fillRect(4, h - 12, w - 8, 6);
+      g.beginPath();
+      if (o.v === 'circle') g.arc(w / 2, h / 2 - 6, 12, 0, 7); else if (o.v === 'tri') { g.moveTo(w / 2, h / 2 - 20); g.lineTo(w / 2 + 14, h / 2 + 6); g.lineTo(w / 2 - 14, h / 2 + 6); }
+      else if (o.v === 'square') g.rect(w / 2 - 11, h / 2 - 17, 22, 22); else { g.moveTo(w / 2, h / 2 + 6); g.bezierCurveTo(w / 2 - 22, h / 2 - 10, w / 2 - 8, h / 2 - 26, w / 2, h / 2 - 12); g.bezierCurveTo(w / 2 + 8, h / 2 - 26, w / 2 + 22, h / 2 - 10, w / 2, h / 2 + 6); }
+      g.fill(); break;
+    case 'vase':
+      g.fillStyle = '#7fb0d8'; rrect(4, h - 14, w - 8, 14, 4); g.fill(); g.stroke();
+      g.strokeStyle = '#4c8a3a'; g.lineWidth = 2; for (const dx of [-5, 0, 5]) { g.beginPath(); g.moveTo(w / 2, h - 14); g.lineTo(w / 2 + dx, 6); g.stroke(); }
+      g.fillStyle = o.c; for (const dx of [-5, 0, 5]) { g.beginPath(); g.arc(w / 2 + dx, 5 + Math.abs(dx) * .4, 4.5, 0, 7); g.fill(); } break;
+    case 'plant':
+      g.fillStyle = o.c; g.beginPath(); g.moveTo(4, h - 20); g.lineTo(w - 4, h - 20); g.lineTo(w - 8, h); g.lineTo(8, h); g.fill(); g.stroke();
+      g.fillStyle = '#4f9a3a'; for (const [a, b, r] of [[w / 2, h - 34, 10], [w / 2 - 9, h - 28, 8], [w / 2 + 10, h - 42, 8], [w / 2 - 4, h - 48, 7]]) { g.beginPath(); g.ellipse(a, b, r, r * .6, a - w / 2, 0, 7); g.fill(); } break;
+    case 'bags': o.c.forEach((c, k) => { const x = k * 23; g.fillStyle = '#777'; g.fillRect(x + 9, 0, 3, 5); g.fillStyle = c; rrect(x + 1, 5, 20, h - 5, 5); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(x + 5, 14, 12, 3); }); break;
+    case 'lamp': g.fillStyle = '#ddd'; g.fillRect(0, 0, w, 4); g.fillStyle = o.c; rrect(0, 4, w, h - 4, 3); g.fill(); g.stroke(); break;
+    case 'trash': g.fillStyle = o.c; g.beginPath(); g.moveTo(2, 4); g.lineTo(w - 2, 4); g.lineTo(w - 5, h); g.lineTo(5, h); g.fill(); g.stroke(); g.fillStyle = shade(o.c, -40); g.fillRect(0, 0, w, 5); break;
+    case 'obj': drawObj(o.v, o.c, w, h); break;
+  }
+  g.restore();
+}
+function drawPic(v, w, h) {
+  g.beginPath();
+  if (v === 'star') { for (let k = 0; k < 10; k++) { const r = k % 2 ? 10 : 22, a = k / 10 * Math.PI * 2 - Math.PI / 2; g.lineTo(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r); } g.closePath(); g.stroke(); }
+  else if (v === 'sun') { g.arc(w / 2, h / 2, 10, 0, 7); g.stroke(); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; g.moveTo(w / 2 + Math.cos(a) * 15, h / 2 + Math.sin(a) * 15); g.lineTo(w / 2 + Math.cos(a) * 22, h / 2 + Math.sin(a) * 22); } g.stroke(); }
+  else if (v === 'house') { g.moveTo(8, 24); g.lineTo(w / 2, 4); g.lineTo(w - 8, 24); g.moveTo(12, 22); g.lineTo(12, h - 4); g.lineTo(w - 12, h - 4); g.lineTo(w - 12, 22); g.moveTo(w - 22, h - 4); g.lineTo(w - 22, h - 18); g.lineTo(w - 14, h - 18); g.stroke(); }
+  else if (v === 'flower') { for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; g.moveTo(w / 2 + Math.cos(a) * 18, h / 2 - 6 + Math.sin(a) * 9); g.arc(w / 2 + Math.cos(a) * 9, h / 2 - 6 + Math.sin(a) * 9, 7, 0, 7); } g.moveTo(w / 2, h / 2 + 4); g.lineTo(w / 2 - 6, h - 2); g.stroke(); }
+  else if (v === 'fish') { g.ellipse(w / 2 - 4, h / 2, 16, 10, 0, 0, 7); g.moveTo(w / 2 + 12, h / 2); g.lineTo(w - 2, h / 2 - 10); g.lineTo(w - 2, h / 2 + 10); g.closePath(); g.stroke(); g.beginPath(); g.arc(w / 2 - 12, h / 2 - 2, 2, 0, 7); g.fill(); }
+  else { g.moveTo(w / 2, h - 2); g.lineTo(w / 2, h / 2); g.stroke(); g.beginPath(); g.arc(w / 2, h / 2 - 6, 15, 0, 7); g.stroke(); g.beginPath(); g.moveTo(w / 2 - 8, h / 2); g.lineTo(w / 2 - 14, h / 2 - 8); g.stroke(); }
+}
+function drawObj(v, c, w, h) {
+  g.fillStyle = c;
+  if (v === 'book') { g.fillRect(0, 6, w - 4, h - 6); g.strokeRect(0, 6, w - 4, h - 6); g.fillStyle = '#fff'; g.fillRect(w - 6, 8, 4, h - 9); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(4, 10, 10, 3); }
+  else if (v === 'apple') { g.beginPath(); g.arc(w / 2, h - 7, 7.5, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#4f9a3a'; g.beginPath(); g.ellipse(w / 2 + 5, h - 16, 4, 2, -.5, 0, 7); g.fill(); g.strokeStyle = '#6a4024'; g.beginPath(); g.moveTo(w / 2, h - 14); g.lineTo(w / 2 + 1, h - 18); g.stroke(); }
+  else if (v === 'case') { rrect(0, h - 9, w, 9, 4); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.fillRect(4, h - 6, w - 8, 2); g.fillStyle = '#f4c531'; g.fillRect(w - 6, h - 14, 3, 6); }
+  else if (v === 'cup') { g.fillRect(5, h - 14, 11, 14); g.strokeRect(5, h - 14, 11, 14); g.beginPath(); g.arc(18, h - 7, 4, -Math.PI / 2, Math.PI / 2); g.stroke(); }
+  else if (v === 'ball') { g.beginPath(); g.arc(w / 2, h - 8, 8, 0, 7); g.fill(); g.stroke(); g.strokeStyle = '#fff'; g.beginPath(); g.arc(w / 2, h - 8, 8, -.4, .9); g.stroke(); }
+  else { g.beginPath(); g.arc(w / 2 - 2, h - 4, 8, Math.PI, 0); g.fill(); g.stroke(); g.fillRect(w / 2 + 4, h - 6, 9, 3); }
+}
+function drawRoom(items) {
+  g.fillStyle = '#f6e7c8'; g.fillRect(0, 0, SW, 140); g.fillStyle = '#e9d4a8'; g.fillRect(0, 128, SW, 12);
+  g.fillStyle = '#c99a62'; g.fillRect(0, 140, SW, SH - 140); g.strokeStyle = 'rgba(110,70,30,.25)'; g.lineWidth = 1;
+  for (let x = 0; x < SW; x += 40) { g.beginPath(); g.moveTo(x, 140); g.lineTo(x - 30, SH); g.stroke(); }
+  // 黑板
+  g.fillStyle = '#8a5a34'; g.fillRect(104, 14, 182, 74); g.fillStyle = '#2f5a45'; g.fillRect(108, 18, 174, 66); g.fillStyle = '#d6c7a0'; g.fillRect(108, 84, 174, 4);
+  // 講桌
+  g.fillStyle = '#a86b3a'; g.fillRect(150, 104, 90, 32); g.fillStyle = '#c0824a'; g.fillRect(146, 100, 98, 7);
+  // 課桌椅
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+    const dx = 62 + c * 76, dy = 150 + r * 54;
+    g.fillStyle = '#6a8fb0'; g.fillRect(dx + 8, dy + 22, 40, 20); g.fillStyle = '#4a6a88'; g.fillRect(dx + 10, dy + 40, 4, 10); g.fillRect(dx + 42, dy + 40, 4, 10);
+    g.fillStyle = '#d8a86a'; g.fillRect(dx, dy + 4, 58, 16); g.fillStyle = '#b98850'; g.fillRect(dx, dy + 18, 58, 4); g.fillRect(dx + 3, dy + 20, 4, 22); g.fillRect(dx + 51, dy + 20, 4, 22);
+  }
+  for (const o of items) drawThing(o);
+}
+
+/* ---------- 版面：上下或左右兩張圖 ---------- */
+let K = 1, PA = { x: 0, y: 0 }, PB = { x: 0, y: 0 };
+function layout() {
+  if (!fit2d()) return;
+  const side = VW / VH > 1.15, pad = 10, top = 12;
+  if (side) { K = Math.min((VW - pad * 3) / 2 / SW, (VH - top - 20) / SH); const tw = SW * K * 2 + pad; PA = { x: (VW - tw) / 2, y: Math.max(top, (VH - SH * K) / 2) }; PB = { x: PA.x + SW * K + pad, y: PA.y }; }
+  else { K = Math.min((VW - pad * 2) / SW, (VH - top - 12 - pad) / 2 / SH); PA = { x: (VW - SW * K) / 2, y: Math.max(top, (VH - SH * K * 2 - pad) / 2) }; PB = { x: PA.x, y: PA.y + SH * K + pad }; }
+}
+
+/* ---------- 狀態 ---------- */
+let A, B, diffs, level, score, timeLeft, found, misses, state = 'ready', marks = [], hintT = 0, hintD = null, missFx = 0, totalFound = 0, last = performance.now();
+let best = store.get('spotdiff.best', 0); $('best').textContent = best;
+function newLevel() { A = makeRoom(); const m = mutate(A, level); B = m.B; diffs = m.diffs; found = 0; marks = []; hud(); }
+function hud() {
+  $('score').textContent = score; $('lv').textContent = level; const tl = Math.max(0, Math.ceil(timeLeft)); $('time').textContent = tl; $('time').classList.toggle('low', tl <= 10 && state === 'play');
+  $('left').textContent = `還差 ${DIFFS - found} 個`;
+}
+function tap(px, py) {
+  if (state !== 'play') return;
+  let P = null;
+  for (const R of [PA, PB]) if (px >= R.x && py >= R.y && px <= R.x + SW * K && py <= R.y + SH * K) P = R;
+  if (!P) return;
+  const sx = (px - P.x) / K, sy = (py - P.y) / K, pad = Math.max(6, 14 / K);
+  const d = diffs.find(d => !d.found && sx >= d.x - pad && sx <= d.x + d.w + pad && sy >= d.y - pad && sy <= d.y + d.h + pad);
+  if (d) {
+    d.found = true; found++; totalFound++; const gain = Math.round(50 * (1 + .1 * (level - 1))); score += gain; timeLeft += findT(level);
+    pop(px, py - 10, `+${gain}`, 'ok'); chime([784, 1047]); if (hintD === d) hintT = 0;
+    if (found >= DIFFS) { const bonus = 100 * level; score += bonus; timeLeft += clearT(level); banner(`第 ${level} 關完成！+${bonus}`); chime([523, 659, 784, 1047]); state = 'clear'; setTimeout(() => { level++; newLevel(); state = 'play'; }, 1400); }
+  } else if (!diffs.some(d => d.found && sx >= d.x - pad && sx <= d.x + d.w + pad && sy >= d.y - pad && sy <= d.y + d.h + pad)) {
+    misses++; timeLeft -= MISS_T; missFx = .35; marks.push({ P, x: sx, y: sy, t: .6 }); pop(px, py - 10, `-${MISS_T} 秒`, 'bad'); tone(220, 160, .12, 'square', .04);
+  }
+  hud();
+}
+cv.addEventListener('pointerdown', e => { const r = cv.getBoundingClientRect(); tap(e.clientX - r.left, e.clientY - r.top); });
+$('b-hint').addEventListener('click', () => {
+  if (state !== 'play') return; const d = diffs.find(d => !d.found); if (!d) return;
+  timeLeft -= HINT_T; hintD = d; hintT = 2.2; tone(880, 660, .15); hud();
+});
+
+/* ---------- 畫面 ---------- */
+function draw(t) {
+  g.clearRect(0, 0, VW, VH);
+  for (const [P, items, lab] of [[PA, A, '原本'], [PB, B, '找不同']]) {
+    g.save(); g.translate(P.x, P.y);
+    g.fillStyle = 'rgba(0,0,0,.25)'; rrect(-3, -3 + 4, SW * K + 6, SH * K + 6, 10); g.fill();
+    g.save(); rrect(0, 0, SW * K, SH * K, 8); g.clip(); g.scale(K, K); drawRoom(items);
+    for (const d of diffs) if (d.found) { g.strokeStyle = '#2fbf4f'; g.lineWidth = 3.5; g.beginPath(); g.ellipse(d.x + d.w / 2, d.y + d.h / 2, d.w / 2 + 7, d.h / 2 + 7, 0, 0, 7); g.stroke(); }
+    if (hintT > 0 && hintD) { g.strokeStyle = `rgba(255,200,0,${.5 + .5 * Math.sin(t * 14)})`; g.lineWidth = 4; g.beginPath(); g.arc(hintD.x + hintD.w / 2, hintD.y + hintD.h / 2, Math.max(hintD.w, hintD.h) / 2 + 14, 0, 7); g.stroke(); }
+    for (const m of marks) if (m.P === P) { g.strokeStyle = `rgba(230,50,50,${m.t / .6})`; g.lineWidth = 4; g.beginPath(); g.moveTo(m.x - 8, m.y - 8); g.lineTo(m.x + 8, m.y + 8); g.moveTo(m.x + 8, m.y - 8); g.lineTo(m.x - 8, m.y + 8); g.stroke(); }
+    g.restore();
+    if (missFx > 0) { g.strokeStyle = `rgba(230,50,50,${missFx * 2})`; g.lineWidth = 5; rrect(0, 0, SW * K, SH * K, 8); g.stroke(); }
+    g.fillStyle = 'rgba(40,24,14,.75)'; rrect(6, 6, 52, 20, 10); g.fill(); g.fillStyle = '#fff'; g.font = `900 12px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lab, 32, 16.5);
+    g.restore();
+  }
+}
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (state === 'play') { timeLeft -= dt; if (timeLeft <= 0) { timeLeft = 0; end(); } if (Math.floor(timeLeft + dt) !== Math.floor(timeLeft)) hud(); }
+  hintT -= dt; missFx -= dt; marks = marks.filter(m => (m.t -= dt) > 0);
+  draw(now / 1000); requestAnimationFrame(loop);
+}
+
+/* ---------- 流程 ---------- */
+function start() { ov.hidden = true; level = 1; score = 0; timeLeft = START_T; misses = 0; totalFound = 0; state = 'play'; newLevel(); layout(); }
+function end() {
+  state = 'over'; hud(); diffs.forEach(d => { if (!d.found) { hintD = d; } }); hintT = 3; postScore(GAME, score);
+  const rec = score > best; if (rec) { best = score; store.set('spotdiff.best', best); $('best').textContent = best; }
+  setTimeout(() => gameOver(rec && score ? '新紀錄 🎉' : '時間到！', `<p>過了 <b>${level - 1}</b> 關、找到 <b>${totalFound}</b> 個不同，得到 <b class="rec">${score}</b> 分。</p>` +
+    statsGrid([[level - 1, '過幾關'], [totalFound, '找到幾個'], [misses, '點錯'], [best, '最高紀錄']])), 900);
+}
+$('ov-btn').addEventListener('click', start);
+addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && state !== 'play' && !ov.hidden) { e.preventDefault(); start(); } });
+addEventListener('resize', layout); new ResizeObserver(layout).observe(stage);
+level = 1; score = 0; timeLeft = START_T; newLevel(); layout(); requestAnimationFrame(loop);
+
+
+})();
+</script>
+</body>
+</html>
