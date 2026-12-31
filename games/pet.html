@@ -154,7 +154,7 @@ const WALL=hexInt('#fbe8c8'),WAIN=hexInt('#f0cf9e'),RAIL=hexInt('#c99b63'),FLOOR
 const FRAME=hexInt('#9a6640'),SKY=hexInt('#9fdcff'),NSKY=hexInt('#23305f'),MOON=hexInt('#fff2a6'),STAR=hexInt('#fff8d8'),BOARD=hexInt('#2f6153'),CHALK=hexInt('#e9f2ea');
 const BLACK=hexInt('#2b2b2b'),TAN=hexInt('#d9b48a'),PINK2=hexInt('#ff8fb0');
 const CARD=hexInt('#d9a35f'),CARD2=hexInt('#b98346'),POT=hexInt('#c8643c'),POT2=hexInt('#a84e2c'),LEAF=hexInt('#5fb85a'),LEAF2=hexInt('#3f8f3d'),LEAF3=hexInt('#8ad883'),BAG2=hexInt('#b8323a'),BAG3=hexInt('#ff7a80');
-const BR=hexInt('#8b5a2b'),BR2=hexInt('#6b4220'),BR3=hexInt('#b07a45'),STINK=hexInt('#9bb07a'),WATER=hexInt('#7cc7ff');
+const BR=hexInt('#8b5a2b'),BR2=hexInt('#6b4220'),BR3=hexInt('#b07a45'),ROOF=hexInt('#4a4f7a'),RAIL2=hexInt('#6a72a8'),NSKY2=hexInt('#161f45'),STINK=hexInt('#9bb07a'),WATER=hexInt('#7cc7ff');
 const PAL={s:hexInt('#9aa0a6'),t:hexInt('#c9cdd2'),k:OUT,w:WHITE,p:hexInt('#ff5d8f'),h:hexInt('#ffc2d4'),g:hexInt('#2f6b3a'),y:hexInt('#ffd45c'),c:hexInt('#8b4a1d'),l:hexInt('#bfe6ff'),b:hexInt('#5fb8ff'),z:hexInt('#e8f4ff'),G:hexInt('#36c26b'),R:hexInt('#ff4d5e'),v:hexInt('#9b6ad6'),e:hexInt('#f7f1e6')};
 
 // ===== 寵物種類 =====
@@ -216,10 +216,11 @@ const SLEEP=[23,7];                             // 23:00 睡、07:00 起床
 const WISH_EVERY=240,WISH_LAST=300,WISH_AFF=8;
 const WISH={rice:'想吃飯糰',pudding:'想吃布丁',pet:'想被摸摸',catch:'想玩接飯糰',hide:'想玩捉迷藏'};
 // 打工：出門 4 或 8 小時，不會餓、不會大便、不算失誤；回來帶一份禮物（8 小時比較容易帶回稀有禮物）
-const GIFTS=['彈珠','橡皮擦','貼紙','糖果','鉛筆','紙飛機','小石頭','樹葉','扭蛋','明信片'],RARE=['幸運草','金色貝殼'];
+const GIFTS=['彈珠','橡皮擦','貼紙','糖果','鉛筆','紙飛機','小石頭','樹葉','扭蛋','明信片'],RARE=['幸運草','金色貝殼'],LIMITED=['2027 紅包'];   // LIMITED：活動限定，拿到才算進總數
 
 // ===== 存檔：本機 localStorage 當快取；在大廳裡另外請大廳存到雲端 pets/{uid}（每個 uid 一隻）=====
-const K='arcade.tama';
+const SKEW=(()=>{try{return parent.SKEW||0}catch(e){return 0}})(),nowMs=()=>Date.now()+SKEW;   // 大廳網址加 ?now= 可以假裝現在是別的時間（測試活動用）
+const K=SKEW?'arcade.tama.test':'arcade.tama';                     // 測試時存在另一格，不動到真的寵物
 const inLobby=(()=>{try{return parent!==window}catch(e){return false}})();
 const DEV=(()=>{const re=/[?&]dev\b/;try{return re.test(location.search)||re.test(parent.location.search)}catch(e){return re.test(location.search)}})(); // 網址加 ?dev 才出現快轉
 // ===== 衣櫃：服裝屬於玩家，送養、重養都帶得走 =====
@@ -241,10 +242,17 @@ const ITEMS={
   bg_xmas:{slot:'bg',name:'聖誕教室',icon:'❄️',desc:'彩帶、窗外下雪、黑板雪花',event:'xmas2026'},
   deco_socks:{slot:'wall',name:'聖誕襪',icon:'🧦',desc:'2026 聖誕限定',event:'xmas2026'},
   deco_snowman:{slot:'floorL',name:'雪人',icon:'⛄',desc:'2026 聖誕限定',event:'xmas2026'},
-  deco_tree:{slot:'floorR',name:'聖誕樹',icon:'🎄',desc:'2026 聖誕限定',event:'xmas2026'}
+  deco_tree:{slot:'floorR',name:'聖誕樹',icon:'🎄',desc:'2026 聖誕限定',event:'xmas2026'},
+  hat_party:{slot:'head',name:'派對帽',icon:'🥳',desc:'2027 跨年限定',event:'ny2027'},
+  bg_fireworks:{slot:'bg',name:'煙火教室',icon:'🎆',desc:'窗外放煙火、黑板寫 2027',event:'ny2027'},
+  deco_popper:{slot:'floorL',name:'拉炮',icon:'🎉',desc:'2027 跨年限定',event:'ny2027'}
 };
 // 活動：期間內打開（大廳或寵物頁）就把 items 送進 own。時間用台北時間，大廳 index.html 的 PET_EVENTS 要保持一致
-const EVENTS=[{id:'xmas2026',name:'聖誕節',start:'2026-12-23T00:00:00+08:00',end:'2027-01-15T23:59:59+08:00',items:['hat_santa','bg_xmas','deco_socks','deco_snowman','deco_tree']}];
+// from：收到禮物時日誌寫的開頭
+const EVENTS=[{id:'xmas2026',name:'聖誕節',from:'聖誕老人送來禮物',start:'2026-12-23T00:00:00+08:00',end:'2027-01-15T23:59:59+08:00',items:['hat_santa','bg_xmas','deco_socks','deco_snowman','deco_tree']},
+  {id:'ny2027',name:'跨年',from:'跨年禮物到了',start:'2026-12-31T00:00:00+08:00',end:'2027-01-07T23:59:59+08:00',items:['hat_party','bg_fireworks','deco_popper']}];
+const evStart=id=>(EVENTS.find(e=>e.id===ITEMS[id]?.event)||{start:''}).start;                            // 物品所屬活動的開始時間，用來比哪個活動比較新
+const giftFrom=ids=>{const f=new Set(ids.map(id=>(EVENTS.find(e=>e.id===ITEMS[id].event)||{}).from));return f.size===1?[...f][0]:'活動禮物到了'};
 // 把任何形狀的 closet（undefined、舊存檔、只有部分欄位）整理成完整的三個欄位，順便複製一份避免改到原物件
 const normCloset=c=>({own:{...(c&&c.own)},wear:{...(c&&c.wear)},seen:[...((c&&c.seen)||[])]});
 // 合併本機和雲端（或兩台裝置）的衣櫃：
@@ -261,23 +269,27 @@ function mergeCloset(a,b){
 // 大廳載入時已經會送一次，這裡是保險（單獨開寵物頁、離線、或大廳讀寫 Firebase 失敗時）。
 // 只加進 own，不動 wear／seen → 之後由 present() 負責自動穿上和播動畫。回傳 true＝這次有新東西
 function grantEvents(){
-  const now=Date.now(),day=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});let got=false;
+  const now=nowMs(),day=new Date(now).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});let got=false;
   for(const ev of EVENTS)if(now>=Date.parse(ev.start)&&now<=Date.parse(ev.end))for(const id of ev.items)if(!S.closet.own[id]){S.closet.own[id]=day;got=true}
   return got;
 }
 // 某個部位現在穿什麼：只認「有擁有」的東西（防止存檔被改成穿沒拿到的），沒穿回傳空字串
 const wearing=slot=>{const id=S.closet&&S.closet.wear[slot];return id&&S.closet.own[id]?id:''};
-const fresh=()=>({v:2,uid:null,ts:0,closet:{own:{},wear:{},seen:[]},adoptDay:'',wish:null,wishT:150,lastWish:'',wishes:0,out:null,giftNew:null,gifts:[],sp:'chick',t:Date.now(),clock:Date.now(),acc:0,speed:1,stage:'pick',form:'',name:'',age:0,hunger:4,mood:4,aff:20,poop:0,sick:false,light:true,mistakes:0,hT:0,mT:0,pT:0,dirty:0,zero:0,sickMin:0,callMin:0,snacks:[],petAt:-99,log:['選一隻你想養的寵物吧']});
+const fresh=()=>({v:2,uid:null,ts:0,closet:{own:{},wear:{},seen:[]},adoptDay:'',wish:null,wishT:150,lastWish:'',wishes:0,out:null,giftNew:null,gifts:[],sp:'chick',t:nowMs(),clock:nowMs(),ny:0,nyPet:0,acc:0,speed:1,stage:'pick',form:'',name:'',age:0,hunger:4,mood:4,aff:20,poop:0,sick:false,light:true,mistakes:0,hT:0,mT:0,pT:0,dirty:0,zero:0,sickMin:0,callMin:0,snacks:[],petAt:-99,log:['選一隻你想養的寵物吧']});
 let S=null;
-try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+try{S=JSON.parse(localStorage.getItem(K)||localStorage.getItem('arcade.tama'))}catch(e){}
 if(S&&S.v===1){S.v=2;S.sp='chick'}
 if(!S||S.v!==2)S=fresh();
 S={...fresh(),...S};
 S.closet=normCloset(S.closet);                                               // 舊存檔補上新欄位（心願、打工、禮物）
 if(!DEV)S.speed=1;
 const localTs=S.ts||0;
+// ===== 2027 跨年：12/31 晚上陪你熬夜，倒數完放煙火；1/1–1/7 第一次摸摸送紅包 =====
+const NY=Date.parse('2027-01-01T00:00:00+08:00');
+const nyWeek=()=>nowMs()>=NY&&nowMs()<NY+7*864e5;
+const party=()=>S.clock>=NY-36e5&&S.clock<NY+18e5;                 // 12/31 23:00 到 1/1 00:30 不睡覺
 const say=m=>{S.log=[m,...S.log].slice(0,5)};
-const night=()=>{const h=new Date(S.clock).getHours();return h>=SLEEP[0]||h<SLEEP[1]};
+const night=()=>{if(party())return false;const h=new Date(S.clock).getHours();return h>=SLEEP[0]||h<SLEEP[1]};
 const alive=()=>S.stage!=='egg'&&S.stage!=='gone'&&S.stage!=='pick';
 const needCare=()=>alive()&&!S.out&&(!S.hunger||!S.mood||S.sick||(night()&&S.light));
 const stageName=()=>{const sp=SPEC[S.sp];return{pick:'選一隻寵物',egg:sp.name+'的蛋',baby:'寶寶'+sp.short,child:'小'+sp.short,adult:(FORM[S.form]||['',''])[0]+sp.short,gone:'離家出走了'}[S.stage]};
@@ -319,6 +331,8 @@ function step(){
   S.clock+=60000;
   if(S.stage==='gone'||S.stage==='pick')return;
   S.age++;
+  if(S.clock>=NY-36e5&&S.clock<NY-354e4&&alive()&&!S.out)say('今晚不睡覺，牠要跟你一起跨年！');
+  if(S.clock>=NY+18e5&&S.clock<NY+186e4)S.light=false;              // 00:30 牠自己關燈去睡，熬夜不會害你多一次照顧失誤
   if(S.stage==='egg'){if(S.age>=HATCH){S.stage='baby';say('蛋殼裂開了！寶寶'+SPEC[S.sp].short+'出生了');beep(3);save(true)}return}
   if(S.out){                                                         // 打工中：什麼都不會掉，時間到就帶禮物回來
     if(S.age>=S.out.until){S.giftNew=rollGift(S.out.hrs);S.out=null;S.hunger=Math.max(1,S.hunger-1);S.callMin=0;say('牠打工回來了！帶了禮物，快打開看看');beep(2);save(true)}
@@ -345,7 +359,7 @@ function step(){
 }
 let lastNeed=false;
 function sim(){
-  const t=Date.now();
+  const t=nowMs();
   S.acc+=Math.max(0,t-S.t)/60000*S.speed;S.t=t;
   let n=Math.floor(S.acc);S.acc-=n;
   if(n>10080){n=10080;S.acc=0} // 離線最多補算 7 天
@@ -478,8 +492,25 @@ const DECOR={
     const tx0=52;for(let j=0;j<11;j++){const hw=Math.floor(j*.55)+1;for(let i=-hw;i<=hw;i++)put(tx0+i,18+j,(i+j)%5===0?XG2:XG1)}
     put(tx0,29,BR);put(tx0,30,BR);put(tx0,17,GOLD,1);
     [[tx0-2,22,RED],[tx0+2,25,GOLD],[tx0-3,27,TEAR],[tx0+1,20,RED],[tx0+4,28,RED]].forEach(([x,y,c],i)=>put(x,y,c,((now/450|0)+i)%2===0));
+  },
+  bg_fireworks(now){                                               // 背景：煙火教室
+    const inWin=(x,y)=>x>4&&x<20&&y>3&&y<15&&x!==12&&y!==9;
+    for(let y=4;y<=14;y++)for(let x=5;x<=19;x++)if(inWin(x,y))put(x,y,NSKY);
+    [[8,8,RED],[16,7,GOLD],[12,12,TEAR]].forEach(([cx,cy,c],i)=>burstRing(cx,cy,c,(now/1500+i*.36)%1,4.6,inWin));   // 窗外三朵煙火輪流開
+    for(let x=0;x<W;x++)put(x,Math.round(1-Math.cos(x/64*Math.PI*6)*.6),BR);                                     // 三角旗串
+    for(let i=0;i<11;i++){const x=1+i*6,c=[RED,GOLD,TEAR,PAL.G][i%4];for(let j=0;j<3;j++)for(let k=j;k<5-j;k++)put(x+k,2+j,c)}
+    for(let y=5;y<=14;y++)for(let x=41;x<=58;x++)put(x,y,BOARD);
+    num(2027,43,7,CHALK);[[42,13],[46,13],[50,13],[54,13],[57,13]].forEach(([x,y],i)=>put(x,y,i%2?GOLD:PINK));      // 黑板粉筆字
+  },
+  deco_popper(now){                                                // 左邊擺飾：拉炮，彩紙一直噴
+    cs(['......kkk.','.....kyyyk','....kRyyyk','...kRRRyyk','..kyRRRRk.','.kyyyRRk..','kRyyykk...','kRRkk.....','.kk.......'],4,23);
+    for(let i=0;i<12;i++){const t=(now/1900+i/12)%1,a=(i*5%12)/12;put(12+t*(1+a*9),24-Math.sin(t*2.4)*(6+a*6)+t*5,[RED,GOLD,TEAR,PAL.G,PINK2][i%5])}
   }
 };
+function burstRing(cx,cy,c,t,r,ok=()=>true){                         // 一朵點陣煙火：t 0→1 由中心往外開
+  const n=t<.12?1:10,R=r*Math.min(1,t*1.6);if(t>.92)return;
+  for(let i=0;i<n;i++){const a=i/n*6.283;for(const k of t<.7?[1,.55]:[1]){const x=Math.round(cx+Math.cos(a)*R*k),y=Math.round(cy+Math.sin(a)*R*k+t*t*1.5);if(x>=0&&x<W&&y>=0&&y<H&&ok(x,y))put(x,y,k<1?WHITE:c,1)}}
+}
 function shadow(x,rx){for(let y=40;y<=41;y++)for(let i=Math.floor(x-rx);i<=Math.ceil(x+rx);i++){const nx=(i+.5-x)/rx,ny=(y+.5-40.6)/1.1;if(nx*nx+ny*ny<=1)put(i,y,SHADOW)}}
 
 // ===== 寵物 =====
@@ -496,7 +527,10 @@ const HATS={
     tri(cx-w,t+1.6,cx+w,t+1.6,cx+2.2*s,t-6.2*s,RED);                       // 帽身
     tri(cx+1*s,t-4.2*s,cx+2.6*s,t-6.6*s,cx+6*s,t-3.4*s,RED);                // 垂下來的帽尖
     ell(cx,t+1.4,w*1.06,1.3*s+.35,WHITE,[hexInt('#d8dde3'),WHITE]);         // 白色毛邊
-    ell(cx+5.8*s,t-3*s,1.35*s+.35,1.35*s+.35,WHITE)}                          // 白毛球
+    ell(cx+5.8*s,t-3*s,1.35*s+.35,1.35*s+.35,WHITE)},                         // 白毛球
+  hat_party(p,sp){const s=p.s,t=p.by-p.Ry+(sp.hatDY||0)*s+1.8,cx=p.x+(sp.hatDX||0)*s,h=Math.round(8.5*s),w=p.Rx*.52;
+    for(let y=0;y<=h;y++){const hw=.6+w*y/h;for(let x=-Math.floor(hw);x<=Math.floor(hw);x++)dp(cx+x,t-h+y,(x+y+40)%4<2?PAL.b:GOLD)}   // 藍金斜紋的三角帽
+    ell(cx,t+.4,w*1.12,.9*s+.3,RED);ell(cx,t-h-.6*s,1.5*s+.3,1.5*s+.3,PINK2)}                                                         // 紅色帽緣、粉紅毛球
 };
 function drawPet(k,stage,form,x,o={}){
   const sp=SPEC[k],s=SIZE[stage],sq=o.squash||0,hop=o.hop||0;
@@ -589,6 +623,13 @@ function scene(ts){
       if(anim.k==='gift'||anim.k==='present'){const lid=Math.min(6,e/120|0);cs(SPR.gift,40,34);for(let i=0;i<7;i++)put(40+i,33-lid,RED)}
       for(let i=0;i<6;i++){const a=i*1.05+e/400,r=8+e/90;cs(SPR.star,Math.round((anim.k!=='wish'?43:26)+Math.cos(a)*r),Math.round(24+Math.sin(a)*r*.6))}
     }
+    else if(anim.k==='newyear'){                                     // 00:00：滿天煙火＋2027
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){const roof=y>=36,rail=(y===31||x%8===3)&&y>30&&!roof;put(x,y,y===36?FRAME:roof?ROOF:rail?RAIL2:y<14?NSKY2:NSKY,!roof)}   // 帶牠到頂樓看煙火
+      for(let i=0;i<22;i++)put(i*29%W,i*17%30,STAR,1);
+      [[10,12,RED],[54,10,GOLD],[32,9,TEAR],[20,6,PAL.G],[45,17,PINK2]].forEach(([x,y,c],i)=>burstRing(x,y,c,(e/1100+i*.23)%1,10));
+      drawPet(k,st,fm,32,{face:'happy',mouth:'open',noShadow:true,hop:Math.round(Math.abs(Math.sin(e/170))*4)});
+      for(const[dx,dy,c]of[[1,1,OUT],[0,0,GOLD]])num(2027,17+dx,3+dy,c,2);
+    }
     else if(anim.k==='pet'){poops(ts);drawPet(k,st,fm,30,{face:'happy',mouth:'open',hop:Math.round(Math.abs(Math.sin(e/160))*3)});cs(SPR.heart,40,Math.round(22-e/70));cs(SPR.heart,18,Math.round(26-e/90))}
     return paint(!S.light);
   }
@@ -649,6 +690,15 @@ function scene(ts){
   if(night()){const p=drawPet(k,st,fm,26,{face:'closed',squash:(ts/900|0)%2?.1:.04});cs(SPR.zzz,Math.round(p.x+p.Rx+2),Math.round(p.by-p.Ry-6)-((ts/600|0)%2),{glow:true});return paint(!S.light)}
   const maxX=S.poop>=2?32:S.poop?40:50,moving=!S.sick&&S.hunger&&S.mood;
   if(moving){if(Math.random()<.02)walk.dir*=-1;walk.x+=walk.dir*.45;if(walk.x<=12||walk.x>=maxX){walk.x=Math.max(12,Math.min(maxX,walk.x));walk.dir*=-1}}
+  const left=Math.ceil((NY-nowMs())/1000);
+  if(left>0&&left<=60&&moving){                                     // 跨年最後一分鐘：黑板倒數，最後 10 秒跳起來一起數
+    const last=left<=10,x=50-Math.ceil(numW(left,2)/2);
+    for(let y=5;y<=14;y++)for(let i=41;i<=58;i++)put(i,y,last&&(ts/250|0)%2?RED:BOARD,1);
+    num(left,x,5,last?WHITE:GOLD,2);for(let y=5;y<=14;y++)for(let i=41;i<=58;i++)glow[y*W+i]=1;
+    drawPet(k,st,fm,last?30:walk.x,{flip:last||walk.dir>0,face:'happy',mouth:last?'open':'',hop:(ts/(last?140:300)|0)%2?2:0});
+    if(left!==lastTick){lastTick=left;if(last)tone(left>3?900:1300,.07)}
+    return paint(!S.light);
+  }
   const[f,m]=homeFace(ts);
   const p=drawPet(k,st,fm,walk.x,{flip:walk.dir>0,face:f,mouth:m,squash:moving?0:breathe,hop:moving&&(ts/300|0)%2?1:0});
   bubbles(p);
@@ -656,7 +706,7 @@ function scene(ts){
 }
 
 // ===== 操作 =====
-let mode='home',sel=0,pick=0,pick2=0,pickOut=0,page=0,anim=null,G=null,pi=Math.max(0,SPK.indexOf(S.sp));
+let lastTick=0,mode='home',sel=0,pick=0,pick2=0,pickOut=0,page=0,anim=null,G=null,pi=Math.max(0,SPK.indexOf(S.sp));
 const CATCH_MS=20000;                                               // 接飯糰一局 20 秒
 function choose(){S.sp=SPK[pi];S.stage='egg';S.age=0;say('就決定是'+SPEC[S.sp].name+'了！等蛋孵化吧');save(true)}
 function act(i){
@@ -683,7 +733,7 @@ function act(i){
   else if(k==='pet')start('pet');
 }
 const start=(k,extra={})=>{anim={k,t0:performance.now(),...extra}};
-const DUR={eat:1800,no:1000,clean:1300,shot:1200,pet:1400,wish:1600,gift:1800,present:2400};
+const DUR={eat:1800,no:1000,clean:1300,shot:1200,pet:1400,wish:1600,gift:1800,present:2400,newyear:7000};
 function finish(a){
   if(a.k==='eat'){
     if(!a.food){S.hunger++;S.aff=Math.min(100,S.aff+1);say('吃了飯糰，飽足 +1');wishDone('rice')}
@@ -693,10 +743,11 @@ function finish(a){
   else if(a.k==='no')say('吃不下了，肚子好撐');
   else if(a.k==='clean'){S.poop=0;S.dirty=0;S.aff=Math.min(100,S.aff+1);say('清乾淨了！')}
   else if(a.k==='shot'){S.sick=false;S.sickMin=0;S.aff=Math.min(100,S.aff+1);say('打完針，好多了')}
-  else if(a.k==='pet'){if(S.age-S.petAt>=10){S.aff=Math.min(100,S.aff+2);S.petAt=S.age;say('牠蹭了蹭你的手，好感 +2')}else say('牠蹭了蹭你的手');wishDone('pet')}
+  else if(a.k==='pet'){if(S.age-S.petAt>=10){S.aff=Math.min(100,S.aff+2);S.petAt=S.age;say('牠蹭了蹭你的手，好感 +2')}else say('牠蹭了蹭你的手');wishDone('pet');
+    if(nyWeek()&&!S.nyPet&&!S.giftNew){S.nyPet=1;S.giftNew={name:LIMITED[0],rare:true,aff:8};say('新年第一摸！牠塞給你一個紅包，快打開看看');beep(2)}}
   else if(a.k==='present'){                                         // 活動禮物動畫播完：記進 seen，之後不再播
     for(const id of a.items)if(!S.closet.seen.includes(id))S.closet.seen.push(id);
-    say('聖誕老人送來禮物：'+a.items.map(id=>ITEMS[id].name).join('、')+'！已經幫牠穿上，可以到「👗 衣櫃」換');beep(3);save(true)}
+    say(giftFrom(a.items)+'：'+a.items.map(id=>ITEMS[id].name).join('、')+'！已經幫牠穿上，可以到「👗 衣櫃」換');beep(3);save(true)}
   else if(a.k==='gift'){const gf=S.giftNew;if(gf){S.giftNew=null;S.aff=Math.min(100,S.aff+gf.aff);S.mood=Math.min(4,S.mood+1);
     const isNew=!S.gifts.includes(gf.name);if(isNew)S.gifts.push(gf.name);
     say('打開禮物：'+gf.name+(gf.rare?'（稀有！）':'')+(isNew?'，收進禮物盒':'')+'，好感 +'+gf.aff);save(true)}}
@@ -821,14 +872,14 @@ function ui(){
   $('hh').textContent=alive()?hearts(S.hunger):'—';$('hm').textContent=alive()?hearts(S.mood):'—';
   $('ab').style.width=S.aff+'%';$('af').textContent=S.aff;
   $('mis').textContent=S.mistakes+(S.stage==='child'?'（決定長大模樣）':'');
-  const c=new Date(S.clock);$('clk').textContent=String(c.getHours()).padStart(2,'0')+':'+String(c.getMinutes()).padStart(2,'0')+(alive()&&night()?' 睡覺時間':'');
+  const c=new Date(S.clock);$('clk').textContent=String(c.getHours()).padStart(2,'0')+':'+String(c.getMinutes()).padStart(2,'0')+(alive()&&night()?' 睡覺時間':alive()&&party()?' 今晚熬夜跨年':'');
   $('log').innerHTML='';S.log.forEach(m=>{const li=document.createElement('li');li.textContent=m;$('log').append(li)});
   $('hint').textContent=HINT[picking?'pick':mode];
   document.querySelectorAll('[data-sp]').forEach(b=>b.classList.toggle('on',+b.dataset.sp===S.speed));
   $('again').hidden=S.stage!=='gone';$('devtools').hidden=!DEV;
   $('wishv').textContent=S.wish?WISH[S.wish.k]+'（還有 '+Math.max(1,Math.ceil((S.wish.until-S.age)/60))+' 小時）':alive()?'沒有':'—';
   $('outv').textContent=S.out?'打工中，大約 '+backTime()+' 回來':S.giftNew?'回來了，帶了禮物':'在家';
-  $('giftv').textContent=S.gifts.length+' / '+(GIFTS.length+RARE.length)+' 種';$('giftv').title=S.gifts.join('、');
+  $('giftv').textContent=S.gifts.length+' / '+(GIFTS.length+RARE.length+S.gifts.filter(n=>LIMITED.includes(n)).length)+' 種';$('giftv').title=S.gifts.join('、');
   $('giftbtn').hidden=!S.giftNew||!alive()||!!anim;
   const usedToday=S.adoptDay===today();
   $('adopt').hidden=S.stage==='pick'||S.stage==='gone';$('adopt').disabled=usedToday;
@@ -843,16 +894,17 @@ let ctab='head';                                                   // 衣櫃目�
 // 有但還沒播過禮物動畫的物品（＝紅點要亮的）
 function newGifts(){return Object.keys(S.closet.own).filter(id=>ITEMS[id]&&!S.closet.seen.includes(id))}
 // 收到新東西：
-//   1. 那個部位沒穿東西才自動穿上（不蓋掉玩家自己選的）
+//   1. 那個部位沒穿東西，或穿的是比較舊的活動送的，就自動換上新的（舊的還在衣櫃，可以換回來）
 //   2. 寵物在家、已孵化、沒在播別的動畫 → 播禮物盒動畫，播完 finish() 記 seen
 //      否則（還在選寵物、蛋、出門打工…）直接記 seen，只寫一行日誌
 //   正在播禮物動畫時不重複觸發
 function present(){
   const items=newGifts();if(!items.length||(anim&&anim.k==='present'))return;
-  for(const id of items){const sl=ITEMS[id].slot;if(!wearing(sl))S.closet.wear[sl]=id}
+  if(anim&&anim.k==='newyear')return void setTimeout(present,1000);   // 先看完煙火再拆禮物
+  for(const id of items){const sl=ITEMS[id].slot;const w=wearing(sl);if(!w||evStart(id)>evStart(w))S.closet.wear[sl]=id}
   const showable=['baby','child','adult'].includes(S.stage)&&!anim&&mode==='home'&&!S.out;
   if(showable){start('present',{items});save(true)}
-  else{for(const id of items)S.closet.seen.push(id);say('聖誕老人送來禮物：'+items.map(id=>ITEMS[id].name).join('、')+'！到「👗 衣櫃」看看');save(true)}
+  else{for(const id of items)S.closet.seen.push(id);say(giftFrom(items)+'：'+items.map(id=>ITEMS[id].name).join('、')+'！到「👗 衣櫃」看看');save(true)}
   ui();
 }
 // 畫衣櫃面板：上面部位分頁、下面該部位的物品格子。面板關著時只更新衣櫃按鈕的紅點
@@ -862,7 +914,7 @@ function renderCloset(){
   $('ctabs').innerHTML=TABS.map(([k,n,,lock])=>`<button type="button" data-t="${k}" aria-pressed="${k===ctab}" ${lock?'disabled':''}>${n}${lock?' 🔒':''}</button>`).join('');
   $('ctabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ctab=b.dataset.t;renderCloset()});
   // 每件一格：有擁有＝可以點；沒擁有＝灰色，活動還沒結束寫「活動期間打開大廳就送」，結束了寫「（已結束）」
-  const slots=(TABS.find(t=>t[0]===ctab)||TABS[0])[2],list=Object.entries(ITEMS).filter(([,it])=>slots.includes(it.slot)),now=Date.now();
+  const slots=(TABS.find(t=>t[0]===ctab)||TABS[0])[2],list=Object.entries(ITEMS).filter(([,it])=>slots.includes(it.slot)),now=nowMs();
   $('citems').innerHTML=list.length?list.map(([id,it])=>{const own=!!S.closet.own[id],on=wearing(it.slot)===id,ev=EVENTS.find(e=>e.id===it.event),live=ev&&now<=Date.parse(ev.end),where=WHERE[it.slot]?WHERE[it.slot]+'・':'';
     return `<button type="button" class="citem${on?' on':''}${own?'':' lock'}" data-id="${id}" ${own?'':'disabled'}><span class="ic2">${it.icon}</span><b>${it.name}</b><small>${where}${own?it.desc:live?'活動期間打開大廳就送':it.desc+'（已結束）'}</small></button>`}).join(''):'<p class="cnote">還沒有這個部位的東西</p>';
   // 點一下＝穿上（擺上）；已經穿著再點一下＝脫掉（wear 設成空字串）。部位看物品自己的 slot（擺飾頁有左右兩個部位）。save(true) 立刻同步到雲端
@@ -874,9 +926,9 @@ $('closetbtn').onclick=()=>{unlock();blip();$('closet').hidden=!$('closet').hidd
 // ===== 綁定 =====
 document.querySelectorAll('.btn').forEach(b=>b.onclick=()=>press(+b.dataset.b));
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{sim();S.speed=+b.dataset.sp;save();ui()});
-function rehatch(){S={...fresh(),uid:S.uid,speed:S.speed,adoptDay:S.adoptDay,gifts:S.gifts,closet:S.closet};mode='home';anim=null;save(true);ui()}   // 同一個 uid 重新選寵物
+function rehatch(){S={...fresh(),uid:S.uid,speed:S.speed,adoptDay:S.adoptDay,ny:S.ny,nyPet:S.nyPet,gifts:S.gifts,closet:S.closet};mode='home';anim=null;save(true);ui()}   // 同一個 uid 重新選寵物
 // 送養：一天可以重養一次（台灣時間換日）；離家出走後的「孵新的蛋」不算次數
-const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
+const today=()=>new Date(nowMs()).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
 let adoptArmed=false;
 $('adopt').onclick=()=>{
   if(S.adoptDay===today())return;
@@ -911,6 +963,8 @@ setInterval(()=>{
   const ts=performance.now();
   if(anim&&ts-anim.t0>DUR[anim.k]){const a=anim;anim=null;finish(a);if(a.k==='eat'||a.k==='no')mode='feed';ui()}
   if(G&&(mode==='catch'||mode==='hide'))gameTick(ts);
+  if(synced&&!S.ny&&nyWeek()&&alive()&&!S.out&&!night()&&mode==='home'&&!anim){   // 跨過 00:00（或 1/7 前第一次來看牠）→ 放煙火
+    S.ny=1;S.aff=Math.min(100,S.aff+5);say('新年快樂！2027 也要一起玩喔，好感 +5');start('newyear');beep(3);save(true);ui()}
   scene(ts);
 },120);
 grantEvents();sim();save();ui();scene(performance.now());

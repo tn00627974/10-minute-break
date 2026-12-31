@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.5 system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>下課十分鐘</title>
+<script src="newyear.js"></script>   <!-- 🎆 2027 跨年倒數、煙火、新年籤（2027-01-07 後自動關閉，之後刪掉這行和 newyear.js 即可） -->
 <!-- 🎄 聖誕裝飾（夜空、雪人、燭火）＋聖誕音樂（2027-01-15 23:59 台北時間後自動關閉；之後整段刪掉即可） -->
 <style>
 :root.xmas:not(#_){--sign:#c62828;--sign-ink:#fff8ec;--peg:#2e7d32}
@@ -99,7 +100,7 @@
         ac.resume(); if (!timer) { tNext = ac.currentTime + .1; timer = setInterval(schedule, 100); schedule(); }
       }
       function stop() { clearInterval(timer); timer = 0; if (ac) ac.suspend(); }
-      const want = () => on && !document.hidden && !document.body.classList.contains('playing') && Date.now() <= END;   // 玩遊戲時停，回大廳再放
+      const want = () => on && !document.hidden && !/playing|ny-on/.test(document.body.className) && Date.now() <= END;   // 玩遊戲、跨年倒數時停，回大廳再放
       const sync = () => { want() ? play() : stop(); btn.setAttribute('aria-pressed', on); btn.textContent = on ? '🔔 音樂開' : '🔕 音樂關'; };
       let pref = localStorage.getItem('xmas.music');                   // 預設開；瀏覽器規定要點一下畫面才能出聲
       btn.textContent = pref === 'off' ? '🔕 音樂關' : '🔔 聖誕音樂';
@@ -1788,15 +1789,17 @@ function renderPet() {
   $('pet-v').textContent = none ? '領養' : gone ? '不見了' : s.sum?.title || '寵物';
   $('pet-s').textContent = none ? '選一隻來養' : gone ? '牠離家出走了' : s.sum?.need ? '牠在叫你' : away ? '好久沒來看牠' : '過得很好';
   $('pet-dot').hidden = !(none || gone || s.sum?.need || away || petGift);
-  if (petGift) $('pet-s').textContent = '🎁 有聖誕禮物！';
+  if (petGift) $('pet-s').textContent = '🎁 有新禮物！';
 }
 /* 寵物服裝的活動禮物：活動期間打開大廳就送，記在 pets/{uid}.closet（跟 games/pet.html 的 EVENTS 一致）
    closet = { own: {物品id: 拿到日期}, wear: {部位: 物品id}, seen: [已播過禮物動畫的物品id] }
    大廳只負責「送」（加進 own），穿上和播動畫交給寵物頁；還沒領養的人也會先存一份只有 closet 的文件 */
-const PET_EVENTS = [{ id: 'xmas2026', start: '2026-12-23T00:00:00+08:00', end: '2027-01-15T23:59:59+08:00', items: ['hat_santa', 'bg_xmas', 'deco_socks', 'deco_snowman', 'deco_tree'] }];
+const PET_EVENTS = [{ id: 'xmas2026', start: '2026-12-23T00:00:00+08:00', end: '2027-01-15T23:59:59+08:00', items: ['hat_santa', 'bg_xmas', 'deco_socks', 'deco_snowman', 'deco_tree'] },
+  { id: 'ny2027', start: '2026-12-31T00:00:00+08:00', end: '2027-01-07T23:59:59+08:00', items: ['hat_party', 'bg_fireworks', 'deco_popper'] }];
+const TESTING = window.SKEW && !isMock;                             // 網址有 ?now= 測試時間：只看不寫 Firebase
 let petGift = false;                                               // 有沒有「擁有但還沒看過」的禮物 → 寵物按鈕亮紅點
 async function grantPetEvents() {
-  const now = Date.now(), evs = PET_EVENTS.filter(ev => now >= Date.parse(ev.start) && now <= Date.parse(ev.end));
+  const now = Date.now() + (window.SKEW || 0), evs = PET_EVENTS.filter(ev => now >= Date.parse(ev.start) && now <= Date.parse(ev.end));
   try {
     const uid = await authUid(); if (!uid) return;
     // 讀雲端存檔（沒有就從空物件開始），補齊 closet 三個欄位
@@ -1805,7 +1808,7 @@ async function grantPetEvents() {
     const day = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' });
     let add = false;
     for (const ev of evs) for (const id of ev.items) if (!c.own[id]) { c.own[id] = day; add = true; }
-    if (add) await savePet(uid, pet);                                // 真的有新東西才寫回 Firebase，平常打開大廳不多花寫入次數
+    if (add && !TESTING) await savePet(uid, pet);                                // 真的有新東西才寫回 Firebase，平常打開大廳不多花寫入次數
     petGift = Object.keys(c.own).some(id => !c.seen.includes(id));
     renderPet();
   } catch (err) { console.warn('寵物：活動禮物發放失敗', err); }
@@ -1832,7 +1835,7 @@ addEventListener('message', async e => {
   } else if (uid && d.pet && typeof d.pet === 'object') {
     // 寵物頁存檔時順便更新紅點：禮物動畫播完（seen 補上）紅點就消失
     if (d.pet.closet) petGift = Object.keys(d.pet.closet.own || {}).some(id => !(d.pet.closet.seen || []).includes(id));
-    savePet(uid, d.pet).catch(err => console.warn('寵物：存檔失敗', err));   // 回大廳時 iframe 已移除，照樣存
+    if (!TESTING) savePet(uid, d.pet).catch(err => console.warn('寵物：存檔失敗', err));   // 回大廳時 iframe 已移除，照樣存
   }
   renderPet();
 });
