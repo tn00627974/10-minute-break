@@ -332,42 +332,42 @@
     "version": "0.36",
     "date": "2026-12-24",
     "items": [
-      { "tag": "new", "group": "拔河比賽", "game": "tugwar", "text": "新遊戲：拔河比賽！3D 運動會拔河，跟著嘿咻的拍子拉，對手喊一、二時按住穩住，一班一班挑戰到老師隊。" }
+      { "tag": "new", "group": "拔河比賽", "game": "tugwar", "text": "新遊戲：拔河比賽！3D 運動會拔河，跟著嘿咻的拍子拉，對手喊一、二時按住穩住，一班一班挑戰到老師隊。", "img": "news/lobby/img/game-tugwar.webp", "alt": "操場上兩班拔河，紅布條快拉過白線" }
     ]
   },
   {
     "version": "0.37",
     "date": "2026-12-25",
     "items": [
-      { "tag": "new", "group": "教室找不同", "game": "spotdiff", "text": "新遊戲：教室找不同！上下兩張教室圖有 5 個地方不一樣，找到加時間、點錯扣時間，每關教室都重新隨機。" }
+      { "tag": "new", "group": "教室找不同", "game": "spotdiff", "text": "新遊戲：教室找不同！上下兩張教室圖有 5 個地方不一樣，找到加時間、點錯扣時間，每關教室都重新隨機。", "img": "news/lobby/img/game-spotdiff.webp", "alt": "兩張教室圖並排，已經圈出三個不一樣的地方" }
     ]
   },
   {
     "version": "0.38",
     "date": "2026-12-26",
     "items": [
-      { "tag": "new", "group": "蘿蔔蹲", "game": "squat", "text": "新遊戲：蘿蔔蹲！和同學圍一圈，叫到你的顏色馬上蹲、再選下一個人，口令越來越快，字的顏色還會騙人。" }
+      { "tag": "new", "group": "蘿蔔蹲", "game": "squat", "text": "新遊戲：蘿蔔蹲！和同學圍一圈，叫到你的顏色馬上蹲、再選下一個人，口令越來越快，字的顏色還會騙人。", "img": "news/lobby/img/game-squat.webp", "alt": "六個戴蘿蔔帽的同學圍成一圈，正在喊下一個顏色" }
     ]
   },
   {
     "version": "0.39",
     "date": "2026-12-27",
     "items": [
-      { "tag": "new", "group": "平溪放天燈", "game": "lantern", "text": "新遊戲：平溪放天燈！3D 夜空飄滿天燈，只點現在要許的願望顏色，連擊越多分越高，金色天燈心想事成。" }
+      { "tag": "new", "group": "平溪放天燈", "game": "lantern", "text": "新遊戲：平溪放天燈！3D 夜空飄滿天燈，只點現在要許的願望顏色，連擊越多分越高，金色天燈心想事成。", "img": "news/lobby/img/game-lantern.webp", "alt": "夜空飄滿五種顏色的天燈，現在要許「平安」" }
     ]
   },
   {
     "version": "0.40",
     "date": "2026-12-28",
     "items": [
-      { "tag": "new", "group": "撿紅點", "game": "pickred", "text": "新遊戲：撿紅點！和小明、阿美、志豪打牌，湊成 10 或同點就吃，最後比誰的紅色點數最多。" }
+      { "tag": "new", "group": "撿紅點", "game": "pickred", "text": "新遊戲：撿紅點！和小明、阿美、志豪打牌，湊成 10 或同點就吃，最後比誰的紅色點數最多。", "img": "news/lobby/img/game-pickred.webp", "alt": "牌桌上六張牌，手牌中能吃的牌發亮" }
     ]
   },
   {
     "version": "0.41",
     "date": "2026-12-29",
     "items": [
-      { "tag": "new", "group": "暗棋", "game": "banqi", "text": "新遊戲：暗棋！32 顆棋全部蓋著，翻棋走棋大吃小、兵能吃帥、炮隔一顆打，把電腦吃光就贏。" }
+      { "tag": "new", "group": "暗棋", "game": "banqi", "text": "新遊戲：暗棋！32 顆棋全部蓋著，翻棋走棋大吃小、兵能吃帥、炮隔一顆打，把電腦吃光就贏。", "img": "news/lobby/img/game-banqi.webp", "alt": "暗棋棋盤，黑色的士可以走到兩個發亮的格子" }
     ]
   },
   {
@@ -393,14 +393,14 @@
     "version": "0.42",
     "date": "2026-12-30",
     "items": [
-      { "tag": "new", "group": "大隊接力", "game": "relay", "text": "新遊戲：大隊接力！3D 運動會跑道，左右腳輪流按衝刺，靠近下一棒時完美交棒，四棒跑贏其他三班。" }
+      { "tag": "new", "group": "大隊接力", "game": "relay", "text": "新遊戲：大隊接力！3D 運動會跑道，左右腳輪流按衝刺，靠近下一棒時完美交棒，四棒跑贏其他三班。", "img": "news/lobby/img/game-relay.webp", "alt": "跑道上快跑到下一棒，出現交棒按鈕" }
     ]
   },
   {
     "version": "0.43",
     "date": "2026-12-31",
     "items": [
-      { "tag": "new", "group": "夜市碰碰車", "game": "bumper", "text": "新遊戲：夜市碰碰車！3D 碰碰車場開車去撞別台，側撞 ×1.5、追撞 ×2，連撞倍率一直加，被用力撞到會頭暈。" }
+      { "tag": "new", "group": "夜市碰碰車", "game": "bumper", "text": "新遊戲：夜市碰碰車！3D 碰碰車場開車去撞別台，側撞 ×1.5、追撞 ×2，連撞倍率一直加，被用力撞到會頭暈。", "img": "news/lobby/img/game-bumper.webp", "alt": "夜市碰碰車場上撞成一團，頭上跳出正面 +42 分" }
     ]
   }
 ]
